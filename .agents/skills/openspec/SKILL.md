@@ -10,29 +10,6 @@ metadata:
   references: "4dc55c469b49"
 ---
 
-<!-- digitallpower:post-merge-archive -->
-## Repository archive gate (required)
-
-This repository rule takes precedence over archive suggestions and completion examples below.
-Keep the change active until a stable GitHub release containing the implementation has been
-published from `main`. Merging into `beta` (including beta preparation for a later main release)
-does not permit archiving. Merging into `main` without a published stable release, or publishing
-a beta/prerelease, is also insufficient.
-
-Before any archive-related writes, verify that the implementation PR for this change is merged
-into `main`, and that the published stable release includes that PR:
-1. Check the PR with `gh pr view <number-or-url> --repo DIGITALLNature/DigitallPower --json state,mergedAt,baseRefName,mergeCommit,url`. Require `state: MERGED`, non-null `mergedAt`, and `baseRefName: main`. Confirm it contains this change.
-2. Check the corresponding GitHub release with `gh release view <tag> --repo DIGITALLNature/DigitallPower --json isDraft,isPrerelease,publishedAt,tagName`. Require a published, non-draft, non-prerelease release.
-3. Fetch current `main` and the release tag, then verify the PR merge commit is an ancestor of the release tag and the release tag commit is reachable from `origin/main`.
-
-Do not use an unrelated PR or release, or infer release status from the current branch. If the PR, release, or commit ancestry cannot be verified, report the blocker and stop without archiving; confirmation or optional guidance cannot bypass this gate.
-
-After implementation, report "Implementation complete; awaiting stable release on main" rather
-than offering immediate archival. Archive only as a separate post-release follow-up using a
-checkout containing the released implementation, never during beta preparation or in the
-implementation PR.
-<!-- /digitallpower:post-merge-archive -->
-
 OpenSpec helps people and coding agents agree on what software should do, and keeps that agreement true as the code changes. Each change is planned as an update to the specs, reviewed before code is written, and merged into them once it is built.
 
 You are the starting point for anything OpenSpec in this project. Work out what the user needs, then do one of three things: answer their question, hand the request to the skill that does it, or run several skills in order.
@@ -69,7 +46,7 @@ When the user asks for work, find the row that matches, then use that skill and 
 | take a guided first run through OpenSpec | `openspec-onboard` |
 
 - If the request could mean more than one row, ask which, naming the choices.
-- If the skill for the row is not installed, say so, then read `references/without-skills.md` and follow the section for that skill. Tell the user they can install it with `pnpm exec openspec config profile`, then `pnpm exec openspec update`.
+- If the skill for the row is not installed, say so, then read `references/without-skills.md` and follow the section for that skill. Tell the user they can install it with `openspec config profile`, then `openspec update`.
 
 **Several steps at once**
 
@@ -77,4 +54,4 @@ If the request asks for more than one row, such as "verify this change, then arc
 
 **If this project does not use OpenSpec**
 
-If you picked this skill yourself and `pnpm exec openspec list --json` reports `"root": null`, set OpenSpec aside and answer the request normally. If the user asked for OpenSpec, offer to set it up with `pnpm exec openspec init`.
+If you picked this skill yourself and `openspec list --json` reports `"root": null`, set OpenSpec aside and answer the request normally. If the user asked for OpenSpec, offer to set it up with `openspec init`.
