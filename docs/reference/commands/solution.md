@@ -70,6 +70,22 @@ dgtp solution lint sample_solution -c lint.config.json --baseline lint-baseline.
 dgtp solution lint sample_solution -c lint.config.json --baseline lint-baseline.sarif.json --fail-on Error
 ```
 
+## `add-app` — Add a model-driven app to a solution
+
+Adds a model-driven app from the current environment to an existing unmanaged target solution. The app is selected by its unique name:
+
+```bash
+# Preview the target, app, and cleanup policy without changing Dataverse
+dgtp solution add-app target_solution --app sample_app --dry-run
+
+# Add the app and remove newly introduced non-app-bound components
+dgtp solution add-app target_solution --app sample_app
+```
+
+After adding the app, the command removes non-app-bound components that appeared in the target during that operation. Components already in the solution, the selected app, and app-bound components are preserved. The dry-run previews this policy but cannot predict which components Dataverse will add; it does not perform an add-and-undo operation.
+
+Do not run the command alongside other solution edits, since concurrent additions could be mistaken for components introduced by the app-add operation. Review the removal list and validate the app before deployment: a removed component may still be referenced by the app.
+
 ## `copy-components` — Copy solution components between solutions
 
 Copies the `solutioncomponent` rows of one or more source solutions into an unmanaged target solution, using the same `AddSolutionComponentRequest` Dataverse SDK message a maker's "Add existing" action uses under the hood.

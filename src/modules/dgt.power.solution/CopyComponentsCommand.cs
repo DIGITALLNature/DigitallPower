@@ -3,7 +3,6 @@
 
 using System.ServiceModel;
 using dgt.power.common;
-using dgt.power.common.Extensions;
 using dgt.power.dataverse;
 using dgt.power.solution.Base;
 using Microsoft.Crm.Sdk.Messages;
@@ -154,7 +153,7 @@ public class CopyComponentsCommand(
 
                 if (index == firstAppPhaseIndex)
                 {
-                    membershipBeforeAppPhase = await RetrieveSolutionComponentKeysAsync(orgService, target.Id, cancellationToken);
+                    membershipBeforeAppPhase = await SolutionComponentMembership.RetrieveKeysAsync(orgService, target.Id, cancellationToken);
                 }
 
                 // DoNotIncludeSubcomponents is only accepted by Dataverse for Entity roots - any other componenttype is rejected.
@@ -179,8 +178,8 @@ public class CopyComponentsCommand(
                 // Apps cannot be added without their subcomponents via the request flags (--apps strip), so everything
                 // the platform added on its own during the app phase (not present before, not part of the plan) is removed again.
                 status.Status("Removing subcomponents added together with the apps...");
-                var membershipAfter = await RetrieveSolutionComponentKeysAsync(orgService, target.Id, cancellationToken);
-                var newKeys = membershipAfter.Where(key => !membershipBeforeAppPhase.Contains(key)).ToList();
+                var membershipAfter = await SolutionComponentMembership.RetrieveKeysAsync(orgService, target.Id, cancellationToken);
+                var newKeys = SolutionComponentMembership.FindNewKeys(membershipBeforeAppPhase, membershipAfter);
                 // Entities last: removing a table from the solution also drops its views/forms/etc., which would
                 // otherwise be gone already when they are removed individually afterwards.
                 var keysToRemove = newKeys
@@ -207,7 +206,7 @@ public class CopyComponentsCommand(
                     catch (FaultException<OrganizationServiceFault>)
                     {
                         // Already gone (e.g. removed together with its parent table) is fine - anything else is a real failure.
-                        var currentMembership = await RetrieveSolutionComponentKeysAsync(orgService, target.Id, cancellationToken);
+                        var currentMembership = await SolutionComponentMembership.RetrieveKeysAsync(orgService, target.Id, cancellationToken);
                         if (currentMembership.Contains(key))
                         {
                             throw;
@@ -265,38 +264,15 @@ public class CopyComponentsCommand(
             return;
         }
 
-        var finalMembership = await RetrieveSolutionComponentKeysAsync(orgService, solutionId, cancellationToken);
-        var late = finalMembership.Where(key => !membershipBeforeAppPhase.Contains(key) && !plannedKeys.Contains(key)).ToList();
+        var finalMembership = await SolutionComponentMembership.RetrieveKeysAsync(orgService, solutionId, cancellationToken);
+        var late = SolutionComponentMembership.FindNewKeys(membershipBeforeAppPhase, finalMembership)
+            .Where(key => !plannedKeys.Contains(key))
+            .ToList();
         if (late.Count > 0)
         {
             var sample = string.Join(", ", late.Take(20).Select(key => $"{TypeNameOf(definitionsByType, key.ComponentType)}/{key.ObjectId}"));
             stripReports.Add($"[yellow]{late.Count} unplanned component(s) are still in the target after stripping: {sample}[/]");
         }
-    }
-
-    private static async Task<HashSet<(int ComponentType, Guid ObjectId)>> RetrieveSolutionComponentKeysAsync(
-        IOrganizationServiceAsync2 orgService,
-        Guid solutionId,
-        CancellationToken cancellationToken)
-    {
-        var query = new QueryExpression(SolutionComponent.EntityLogicalName)
-        {
-            NoLock = true,
-            ColumnSet = new ColumnSet(SolutionComponent.LogicalNames.ComponentType, SolutionComponent.LogicalNames.ObjectId),
-        };
-        query.Criteria.AddCondition(SolutionComponent.LogicalNames.SolutionId, ConditionOperator.Equal, solutionId);
-
-        var components = await orgService.RetrieveAllAsync(query, cancellationToken: cancellationToken);
-        var keys = new HashSet<(int, Guid)>();
-        foreach (var component in components.Select(static entity => entity.ToEntity<SolutionComponent>()))
-        {
-            if (component.ComponentType?.Value is { } type && component.ObjectId.HasValue)
-            {
-                keys.Add((type, component.ObjectId.Value));
-            }
-        }
-
-        return keys;
     }
 
     private static List<ComponentCopyDecision> ApplyAppHandling(IReadOnlyList<ComponentCopyDecision> decisions, AppHandling appHandling) =>
