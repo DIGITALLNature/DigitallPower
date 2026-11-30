@@ -192,9 +192,7 @@ public sealed class CopyComponentsContext
         return [.. entities];
     }
 
-    // Fetched unfiltered (not scoped to the componenttypes actually present) - solutioncomponentdefinition
-    // is a small, effectively-static system table, so a single unconditional query is cheaper and simpler
-    // than building an IN(...) filter from the distinct componenttypes seen in this run.
+    // Fetch all definitions because component types are assigned per environment.
     internal static async Task<Dictionary<int, SolutionComponentDefinitionInfo>> RetrieveComponentDefinitionsAsync(IOrganizationServiceAsync2 connection, CancellationToken cancellationToken)
     {
         var query = new QueryExpression(SolutionComponentDefinition.EntityLogicalName)
@@ -206,7 +204,7 @@ public sealed class CopyComponentsContext
                 SolutionComponentDefinition.LogicalNames.PrimaryEntityName)
         };
 
-        var rows = (await connection.RetrieveMultipleAsync(query, cancellationToken)).Entities
+        var rows = (await connection.RetrieveAllAsync(query, cancellationToken: cancellationToken))
             .Select(static entity => entity.ToEntity<SolutionComponentDefinition>())
             .Where(static definition => definition.SolutionComponentType.HasValue)
             .ToList();

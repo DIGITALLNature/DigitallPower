@@ -456,6 +456,18 @@ public class CopyComponentsCommandTests : CommandTestsBase<CopyComponentsCommand
         await Assert.That(addedComponents).IsEmpty();
     }
 
+    [Test]
+    public async Task ShouldReadAllPagesOfComponentDefinitions()
+    {
+        var (connection, recorder) = QueryRecordingOrganizationService.CreateConnection();
+        recorder.PageComponentDefinitions = true;
+
+        var definitions = await CopyComponentsContext.RetrieveComponentDefinitionsAsync(connection, CancellationToken.None);
+
+        await Assert.That(recorder.PageNumbers).IsEquivalentTo([1, 2]);
+        await Assert.That(definitions[10400].IsAppBound).IsTrue();
+    }
+
     private static CommandTestContextBuilder<CopyComponentsCommand, CopyComponentsSettings> CreateBuilder(bool targetIsManaged = false)
     {
         return new CommandTestContextBuilder<CopyComponentsCommand, CopyComponentsSettings>()
@@ -485,6 +497,7 @@ public class CopyComponentsCommandTests : CommandTestsBase<CopyComponentsCommand
         public List<int> PageNumbers { get; } = [];
         public List<string> QueryEntities { get; } = [];
         public int ExecuteRequests { get; private set; }
+        public bool PageComponentDefinitions { get; set; }
 
         public static (IOrganizationServiceAsync2 Connection, QueryRecordingOrganizationService Recorder) CreateConnection()
         {
@@ -518,6 +531,20 @@ public class CopyComponentsCommandTests : CommandTestsBase<CopyComponentsCommand
 
             var pageNumber = query.PageInfo?.PageNumber ?? 1;
             PageNumbers.Add(pageNumber);
+            if (PageComponentDefinitions && query.EntityName == SolutionComponentDefinition.EntityLogicalName)
+            {
+                var definition = new SolutionComponentDefinition(Guid.NewGuid())
+                {
+                    ["solutioncomponenttype"] = pageNumber == 1 ? 1 : 10400,
+                    ["name"] = pageNumber == 1 ? "Entity" : "AppElement"
+                };
+                return Task.FromResult(new EntityCollection([definition])
+                {
+                    MoreRecords = pageNumber == 1,
+                    PagingCookie = "next-page"
+                });
+            }
+
             return Task.FromResult(new EntityCollection
             {
                 MoreRecords = inCondition is not null && pageNumber == 1,

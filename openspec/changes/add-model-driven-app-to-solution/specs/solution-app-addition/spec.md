@@ -42,6 +42,15 @@ The command SHALL preserve solution components that were present in the target b
 - **WHEN** adding the app does not introduce any non-app-bound components
 - **THEN** the command leaves the target unchanged except for adding the selected app and its app-bound components
 
+#### Scenario: An added component cannot be classified
+- **WHEN** a newly present component cannot be classified as app-bound or non-app-bound
+- **THEN** the command preserves it, reports it, and returns failure for incomplete cleanup
+- **AND** if it is found before cleanup, the command does not submit component removals
+
+#### Scenario: New components are detected after cleanup
+- **WHEN** a final membership check finds newly present non-app-bound components
+- **THEN** the command reports the remaining components and returns failure for incomplete cleanup
+
 ### Requirement: Dry-run previews app addition without writes
 
 The command SHALL support a dry-run that resolves the target and app and describes the add-and-cleanup policy without changing Dataverse. Dry-run output SHALL NOT claim to know the exact expansion that Dataverse would produce.

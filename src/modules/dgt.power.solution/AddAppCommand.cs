@@ -77,7 +77,8 @@ public class AddAppCommand(
         var alreadyGoneComponents = new List<(int ComponentType, Guid ObjectId)>();
         var appAdded = false;
         var completed = false;
-        string? pendingEffect = null;
+        var progress = new CopyExecutionProgress();
+        var remainingComponents = new List<(int ComponentType, Guid ObjectId)>();
         try
         {
             await Console.Status()
@@ -86,7 +87,7 @@ public class AddAppCommand(
                 .StartAsync($"Adding model-driven app '{Markup.Escape(settings.App)}' to solution '{Markup.Escape(target.UniqueName!)}'...", async status =>
                 {
                     status.Status($"Adding model-driven app {Markup.Escape(settings.App)}...");
-                    pendingEffect = $"Model-driven app add failed or unconfirmed: {settings.App}";
+                    progress.PendingEffect = $"Model-driven app add failed or unconfirmed: {settings.App}";
                     await orgService.ExecuteAsync(new AddSolutionComponentRequest
                     {
                         ComponentId = appId,
@@ -95,15 +96,23 @@ public class AddAppCommand(
                         AddRequiredComponents = false
                     }, cancellationToken);
                     appAdded = true;
-                    pendingEffect = null;
-
-                    pendingEffect = "Automatic component membership read failed; app was added but cleanup is incomplete or unconfirmed";
+                    progress.PendingEffect = "Automatic component membership read failed; app was added but cleanup is incomplete or unconfirmed";
                     var membershipAfter = await SolutionComponentMembership.RetrieveKeysAsync(orgService, target.Id, cancellationToken);
-                    pendingEffect = null;
 
-                    var orderedRemovals = SolutionComponentMembership.FindNewKeys(membershipBefore, membershipAfter)
+                    var newComponents = SolutionComponentMembership.FindNewKeys(membershipBefore, membershipAfter);
+                    remainingComponents = newComponents
                         .Where(key => key.ComponentType != CopyComponentsContext.AppModuleComponentType &&
-                            !definitionsByType.GetValueOrDefault(key.ComponentType).IsAppBound)
+                            !TryGetClassification(definitionsByType, key.ComponentType, out _))
+                        .ToList();
+                    if (remainingComponents.Count > 0)
+                    {
+                        progress.PendingEffect = null;
+                        return;
+                    }
+
+                    var orderedRemovals = newComponents
+                        .Where(key => key.ComponentType != CopyComponentsContext.AppModuleComponentType &&
+                            IsKnownNonAppBound(definitionsByType, key.ComponentType))
                         .OrderBy(static key => key.ComponentType == SolutionComponent.Options.ComponentType.Entity ? 1 : 0)
                         .ToList();
 
@@ -112,7 +121,7 @@ public class AddAppCommand(
                         var component = orderedRemovals[index];
                         var typeName = TypeNameOf(definitionsByType, component.ComponentType);
                         status.Status($"Removing automatically added component {Markup.Escape(typeName)} {component.ObjectId} ({index + 1}/{orderedRemovals.Count})...");
-                        pendingEffect = $"App cleanup failed or unconfirmed: {typeName} {component.ObjectId}";
+                        progress.PendingEffect = $"App cleanup failed or unconfirmed: {typeName} {component.ObjectId}";
                         try
                         {
                             await orgService.ExecuteAsync(new RemoveSolutionComponentRequest
@@ -122,7 +131,6 @@ public class AddAppCommand(
                                 SolutionUniqueName = target.UniqueName!
                             }, cancellationToken);
                             removedComponents.Add(component);
-                            pendingEffect = null;
                         }
                         catch (FaultException<OrganizationServiceFault>)
                         {
@@ -133,10 +141,32 @@ public class AddAppCommand(
                             }
 
                             alreadyGoneComponents.Add(component);
-                            pendingEffect = null;
                         }
                     }
+
+                    progress.PendingEffect = "Final component membership read failed; cleanup is incomplete or unconfirmed";
+                    var finalMembership = await SolutionComponentMembership.RetrieveKeysAsync(orgService, target.Id, cancellationToken);
+                    remainingComponents = SolutionComponentMembership.FindNewKeys(membershipBefore, finalMembership)
+                        .Where(key => key.ComponentType != CopyComponentsContext.AppModuleComponentType &&
+                            (!TryGetClassification(definitionsByType, key.ComponentType, out var isAppBound) || !isAppBound))
+                        .ToList();
+                    progress.PendingEffect = null;
                 });
+            if (remainingComponents.Count > 0)
+            {
+                Console.MarkupLine("[red]App cleanup incomplete: newly added components remain in the solution.[/]");
+                foreach (var component in remainingComponents)
+                {
+                    var classification = TryGetClassification(definitionsByType, component.ComponentType, out _)
+                        ? "non-app-bound"
+                        : "unclassified";
+                    Console.MarkupLine(
+                        $"[yellow]Remaining {classification}: {Markup.Escape(TypeNameOf(definitionsByType, component.ComponentType))} {component.ObjectId}[/]");
+                }
+
+                return false;
+            }
+
             completed = true;
         }
         catch (FaultException<OrganizationServiceFault> exception)
@@ -166,9 +196,9 @@ public class AddAppCommand(
                         $"[yellow]Component already gone during cleanup: {Markup.Escape(TypeNameOf(definitionsByType, component.ComponentType))} {component.ObjectId}[/]");
                 }
 
-                if (pendingEffect is not null)
+                if (progress.PendingEffect is not null)
                 {
-                    Console.MarkupLine($"[yellow]{Markup.Escape(pendingEffect)}. In-flight server effects may be uncertain.[/]");
+                    Console.MarkupLine($"[yellow]{Markup.Escape(progress.PendingEffect)}. In-flight server effects may be uncertain.[/]");
                 }
             }
         }
@@ -190,6 +220,27 @@ public class AddAppCommand(
         IReadOnlyDictionary<int, SolutionComponentDefinitionInfo> definitionsByType,
         int componentType) =>
         definitionsByType.GetValueOrDefault(componentType).Name ?? $"componenttype {componentType}";
+
+    private static bool IsKnownNonAppBound(
+        IReadOnlyDictionary<int, SolutionComponentDefinitionInfo> definitionsByType,
+        int componentType) =>
+        TryGetClassification(definitionsByType, componentType, out var isAppBound) && !isAppBound;
+
+    private static bool TryGetClassification(
+        IReadOnlyDictionary<int, SolutionComponentDefinitionInfo> definitionsByType,
+        int componentType,
+        out bool isAppBound)
+    {
+        if (definitionsByType.TryGetValue(componentType, out var definition) &&
+            (!string.IsNullOrWhiteSpace(definition.Name) || !string.IsNullOrWhiteSpace(definition.PrimaryEntityName)))
+        {
+            isAppBound = definition.IsAppBound;
+            return true;
+        }
+
+        isAppBound = false;
+        return false;
+    }
 
     private static async Task<Solution?> RetrieveSolutionAsync(
         IOrganizationServiceAsync2 orgService,

@@ -86,6 +86,8 @@ After adding the app, the command removes non-app-bound components that appeared
 
 Do not run the command alongside other solution edits, since concurrent additions could be mistaken for components introduced by the app-add operation. Review the removal list and validate the app before deployment: a removed component may still be referenced by the app.
 
+If the command reports incomplete cleanup, review the listed remaining components in the target solution. If a newly added component cannot be classified, cleanup stops before removing anything to avoid indirectly removing it. Components detected after cleanup are also left for review. A retry treats those components as pre-existing and will not remove them automatically. Dataverse may add components after the final check, so inspect the solution before deployment.
+
 ## `copy-components` — Copy solution components between solutions
 
 Copies the `solutioncomponent` rows of one or more source solutions into an unmanaged target solution, using the same `AddSolutionComponentRequest` Dataverse SDK message a maker's "Add existing" action uses under the hood.

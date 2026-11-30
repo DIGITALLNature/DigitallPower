@@ -4,6 +4,7 @@
 using System.ServiceModel;
 using dgt.power.dataverse;
 using Digitall.Dataverse.Testing;
+using Microsoft.Crm.Sdk.Messages;
 
 namespace dgt.power.solution.tests;
 
@@ -21,16 +22,17 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
     private static readonly Guid s_expandedComponentRowId = Guid.NewGuid();
     private static readonly Guid s_secondExpandedComponentId = Guid.NewGuid();
     private static readonly Guid s_secondExpandedComponentRowId = Guid.NewGuid();
+    private static readonly Guid s_targetSolutionId = Guid.NewGuid();
 
     [Test]
     public async Task ShouldFailWhenTargetSolutionNotFoundWithoutAddingApp()
     {
-        var additions = new List<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>();
+        var additions = new List<AddSolutionComponentRequest>();
         var context = CreateBuilder(includeTarget: false)
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>(request =>
+            .WithExecutionMock<AddSolutionComponentRequest>(request =>
             {
-                additions.Add((Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest)request);
-                return new Microsoft.Crm.Sdk.Messages.AddSolutionComponentResponse();
+                additions.Add((AddSolutionComponentRequest)request);
+                return new AddSolutionComponentResponse();
             })
             .Build();
 
@@ -42,12 +44,12 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
     [Test]
     public async Task ShouldFailWhenTargetSolutionIsManagedWithoutAddingApp()
     {
-        var additions = new List<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>();
+        var additions = new List<AddSolutionComponentRequest>();
         var context = CreateBuilder(targetIsManaged: true)
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>(request =>
+            .WithExecutionMock<AddSolutionComponentRequest>(request =>
             {
-                additions.Add((Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest)request);
-                return new Microsoft.Crm.Sdk.Messages.AddSolutionComponentResponse();
+                additions.Add((AddSolutionComponentRequest)request);
+                return new AddSolutionComponentResponse();
             })
             .Build();
 
@@ -59,12 +61,12 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
     [Test]
     public async Task ShouldFailWhenAppIsNotFoundWithoutAddingApp()
     {
-        var additions = new List<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>();
+        var additions = new List<AddSolutionComponentRequest>();
         var context = CreateBuilder(includeApp: false)
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>(request =>
+            .WithExecutionMock<AddSolutionComponentRequest>(request =>
             {
-                additions.Add((Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest)request);
-                return new Microsoft.Crm.Sdk.Messages.AddSolutionComponentResponse();
+                additions.Add((AddSolutionComponentRequest)request);
+                return new AddSolutionComponentResponse();
             })
             .Build();
 
@@ -76,12 +78,12 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
     [Test]
     public async Task ShouldAddResolvedModelDrivenAppToTargetSolution()
     {
-        var additions = new List<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>();
+        var additions = new List<AddSolutionComponentRequest>();
         var context = CreateBuilder()
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>(request =>
+            .WithExecutionMock<AddSolutionComponentRequest>(request =>
             {
-                additions.Add((Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest)request);
-                return new Microsoft.Crm.Sdk.Messages.AddSolutionComponentResponse();
+                additions.Add((AddSolutionComponentRequest)request);
+                return new AddSolutionComponentResponse();
             })
             .Build();
 
@@ -98,19 +100,19 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
     public async Task ShouldRemoveOnlyNewNonAppBoundComponents()
     {
         FakeOrganizationServiceAsync? service = null;
-        var removed = new List<Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentRequest>();
+        var removed = new List<RemoveSolutionComponentRequest>();
         var context = CreateBuilder(includeDefinitions: true, includeExistingComponent: true, onServiceCreated: fake => service = fake)
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>(request =>
+            .WithExecutionMock<AddSolutionComponentRequest>(_ =>
             {
                 AddAppExpansion(service!);
-                return new Microsoft.Crm.Sdk.Messages.AddSolutionComponentResponse();
+                return new AddSolutionComponentResponse();
             })
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentRequest>(request =>
+            .WithExecutionMock<RemoveSolutionComponentRequest>(request =>
             {
-                var remove = (Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentRequest)request;
+                var remove = (RemoveSolutionComponentRequest)request;
                 removed.Add(remove);
                 service!.Delete(SolutionComponent.EntityLogicalName, s_expandedComponentRowId);
-                return new Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentResponse();
+                return new RemoveSolutionComponentResponse();
             })
             .Build();
 
@@ -123,21 +125,87 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ShouldPreserveAndReportUnclassifiedComponents(bool blankDefinition)
+    {
+        TestConsole.Profile.Width = 500;
+        const int unknownType = 12345;
+        var unknownId = Guid.NewGuid();
+        FakeOrganizationServiceAsync? service = null;
+        var removed = new List<Guid>();
+        var context = CreateBuilder(includeDefinitions: true, includeBlankDefinition: blankDefinition, onServiceCreated: fake => service = fake)
+            .WithExecutionMock<AddSolutionComponentRequest>(_ =>
+            {
+                AddAppExpansion(service!);
+                service!.Create(new SolutionComponent(Guid.NewGuid())
+                {
+                    [SolutionComponent.LogicalNames.ComponentType] = new OptionSetValue(unknownType),
+                    [SolutionComponent.LogicalNames.ObjectId] = unknownId,
+                    [SolutionComponent.LogicalNames.SolutionId] = new EntityReference(Solution.EntityLogicalName, s_targetSolutionId)
+                });
+                return new AddSolutionComponentResponse();
+            })
+            .WithExecutionMock<RemoveSolutionComponentRequest>(request =>
+            {
+                removed.Add(((RemoveSolutionComponentRequest)request).ComponentId);
+                return new RemoveSolutionComponentResponse();
+            })
+            .Build();
+
+        await Assert.That(context.Execute(new AddAppSettings { Target = TargetSolutionName, App = AppUniqueName })).IsFalse();
+        await Assert.That(removed).IsEmpty();
+        await Assert.That(TestConsole.Output).Contains($"componenttype {unknownType} {unknownId}");
+        await Assert.That(TestConsole.Output).Contains("unclassified");
+    }
+
+    [Test]
+    public async Task ShouldReportComponentsAddedDuringCleanup()
+    {
+        TestConsole.Profile.Width = 500;
+        FakeOrganizationServiceAsync? service = null;
+        var lateId = Guid.NewGuid();
+        var context = CreateBuilder(includeDefinitions: true, onServiceCreated: fake => service = fake)
+            .WithExecutionMock<AddSolutionComponentRequest>(_ =>
+            {
+                AddAppExpansion(service!);
+                return new AddSolutionComponentResponse();
+            })
+            .WithExecutionMock<RemoveSolutionComponentRequest>(_ =>
+            {
+                service!.Delete(SolutionComponent.EntityLogicalName, s_expandedComponentRowId);
+                service.Create(new SolutionComponent(Guid.NewGuid())
+                {
+                    [SolutionComponent.LogicalNames.ComponentType] = new OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
+                    [SolutionComponent.LogicalNames.ObjectId] = lateId,
+                    [SolutionComponent.LogicalNames.SolutionId] = new EntityReference(Solution.EntityLogicalName, s_targetSolutionId)
+                });
+                return new RemoveSolutionComponentResponse();
+            })
+            .Build();
+
+        await Assert.That(context.Execute(new AddAppSettings { Target = TargetSolutionName, App = AppUniqueName })).IsFalse();
+        await Assert.That(TestConsole.Output).Contains($"Entity {lateId}");
+        await Assert.That(TestConsole.Output).Contains("cleanup incomplete");
+        await Assert.That(TestConsole.Output).Contains($"Entity {s_expandedComponentId}");
+    }
+
+    [Test]
     public async Task ShouldNotSubmitMutationsOnDryRun()
     {
         TestConsole.Profile.Width = 500;
         var addCount = 0;
         var removeCount = 0;
         var context = CreateBuilder()
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>(_ =>
+            .WithExecutionMock<AddSolutionComponentRequest>(_ =>
             {
                 addCount++;
-                return new Microsoft.Crm.Sdk.Messages.AddSolutionComponentResponse();
+                return new AddSolutionComponentResponse();
             })
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentRequest>(_ =>
+            .WithExecutionMock<RemoveSolutionComponentRequest>(_ =>
             {
                 removeCount++;
-                return new Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentResponse();
+                return new RemoveSolutionComponentResponse();
             })
             .Build();
 
@@ -160,12 +228,12 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
         TestConsole.Profile.Width = 500;
         var removeCount = 0;
         var context = CreateBuilder(includeDefinitions: true)
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>(_ =>
+            .WithExecutionMock<AddSolutionComponentRequest>(_ =>
                 throw new FaultException<OrganizationServiceFault>(new OrganizationServiceFault(), "App add denied"))
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentRequest>(_ =>
+            .WithExecutionMock<RemoveSolutionComponentRequest>(_ =>
             {
                 removeCount++;
-                return new Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentResponse();
+                return new RemoveSolutionComponentResponse();
             })
             .Build();
 
@@ -188,21 +256,21 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
                 includeDefinitions: true,
                 includeExistingComponent: true,
                 onServiceCreated: fake => service = fake)
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.AddSolutionComponentRequest>(_ =>
+            .WithExecutionMock<AddSolutionComponentRequest>(_ =>
             {
                 AddAppExpansion(service!);
                 service!.Create(new SolutionComponent(s_secondExpandedComponentRowId)
                 {
                     [SolutionComponent.LogicalNames.ComponentType] =
-                        new Microsoft.Xrm.Sdk.OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
+                        new OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
                     [SolutionComponent.LogicalNames.ObjectId] = s_secondExpandedComponentId,
-                    [SolutionComponent.LogicalNames.SolutionId] = new EntityReference(Solution.EntityLogicalName, TargetSolutionId)
+                    [SolutionComponent.LogicalNames.SolutionId] = new EntityReference(Solution.EntityLogicalName, s_targetSolutionId)
                 });
-                return new Microsoft.Crm.Sdk.Messages.AddSolutionComponentResponse();
+                return new AddSolutionComponentResponse();
             })
-            .WithExecutionMock<Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentRequest>(request =>
+            .WithExecutionMock<RemoveSolutionComponentRequest>(request =>
             {
-                var component = (Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentRequest)request;
+                var component = (RemoveSolutionComponentRequest)request;
                 removalCount++;
                 if (removalCount == 1)
                 {
@@ -211,7 +279,7 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
                         ? s_expandedComponentRowId
                         : s_secondExpandedComponentRowId;
                     service!.Delete(SolutionComponent.EntityLogicalName, rowId);
-                    return new Microsoft.Crm.Sdk.Messages.RemoveSolutionComponentResponse();
+                    return new RemoveSolutionComponentResponse();
                 }
 
                 failedRemovalId = component.ComponentId;
@@ -234,13 +302,14 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
         bool targetIsManaged = false,
         bool includeApp = true,
         bool includeDefinitions = false,
+        bool includeBlankDefinition = false,
         bool includeExistingComponent = false,
         Action<FakeOrganizationServiceAsync>? onServiceCreated = null)
     {
         return GetBuilder().WithMetaData(BuildAppModuleMetadata()).WithData(fake =>
         {
             onServiceCreated?.Invoke(fake);
-            return PrepareData(includeTarget, targetIsManaged, includeApp, includeDefinitions, includeExistingComponent);
+            return PrepareData(includeTarget, targetIsManaged, includeApp, includeDefinitions, includeBlankDefinition, includeExistingComponent);
         });
     }
 
@@ -249,23 +318,23 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
         service.Create(new SolutionComponent(Guid.NewGuid())
         {
             [SolutionComponent.LogicalNames.ComponentType] =
-                new Microsoft.Xrm.Sdk.OptionSetValue(CopyComponentsContext.AppModuleComponentType),
+                new OptionSetValue(CopyComponentsContext.AppModuleComponentType),
             [SolutionComponent.LogicalNames.ObjectId] = s_appId,
-            [SolutionComponent.LogicalNames.SolutionId] = new EntityReference(Solution.EntityLogicalName, TargetSolutionId)
+            [SolutionComponent.LogicalNames.SolutionId] = new EntityReference(Solution.EntityLogicalName, s_targetSolutionId)
         });
         service.Create(new SolutionComponent(Guid.NewGuid())
         {
             [SolutionComponent.LogicalNames.ComponentType] =
-                new Microsoft.Xrm.Sdk.OptionSetValue(AppSettingComponentType),
+                new OptionSetValue(AppSettingComponentType),
             [SolutionComponent.LogicalNames.ObjectId] = s_appSettingComponentId,
-            [SolutionComponent.LogicalNames.SolutionId] = new EntityReference(Solution.EntityLogicalName, TargetSolutionId)
+            [SolutionComponent.LogicalNames.SolutionId] = new EntityReference(Solution.EntityLogicalName, s_targetSolutionId)
         });
         service.Create(new SolutionComponent(s_expandedComponentRowId)
         {
             [SolutionComponent.LogicalNames.ComponentType] =
-                new Microsoft.Xrm.Sdk.OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
+                new OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
             [SolutionComponent.LogicalNames.ObjectId] = s_expandedComponentId,
-            [SolutionComponent.LogicalNames.SolutionId] = new EntityReference(Solution.EntityLogicalName, TargetSolutionId)
+            [SolutionComponent.LogicalNames.SolutionId] = new EntityReference(Solution.EntityLogicalName, s_targetSolutionId)
         });
     }
 
@@ -274,9 +343,10 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
         bool targetIsManaged = false,
         bool includeApp = true,
         bool includeDefinitions = false,
+        bool includeBlankDefinition = false,
         bool includeExistingComponent = false)
     {
-        var target = new Solution(TargetSolutionId)
+        var target = new Solution(s_targetSolutionId)
         {
             UniqueName = TargetSolutionName,
             [Solution.LogicalNames.IsManaged] = targetIsManaged
@@ -301,7 +371,7 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
             entities.Add(new SolutionComponent(s_preExistingComponentRowId)
             {
                 [SolutionComponent.LogicalNames.ComponentType] =
-                    new Microsoft.Xrm.Sdk.OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
+                    new OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
                 [SolutionComponent.LogicalNames.ObjectId] = s_preExistingComponentId,
                 [SolutionComponent.LogicalNames.SolutionId] = target.ToEntityReference()
             });
@@ -328,10 +398,13 @@ public class AddAppCommandTests : CommandTestsBase<AddAppCommand, AddAppSettings
             ]);
         }
 
+        if (includeBlankDefinition)
+        {
+            entities.Add(new SolutionComponentDefinition(Guid.NewGuid()) { ["solutioncomponenttype"] = 12345 });
+        }
+
         return entities;
     }
-
-    private static readonly Guid TargetSolutionId = Guid.NewGuid();
 
     private static EntityMetadata BuildAppModuleMetadata()
     {
