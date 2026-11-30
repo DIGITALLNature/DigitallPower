@@ -23,6 +23,20 @@ namespace dgt.power.cli.tests;
 public class CommandTreeTests
 {
     [Test]
+    public async Task AddApp_Help_DescribesInputsAndValidation()
+    {
+        var tester = new CommandAppTester();
+        tester.Configure(CommandTree.Register);
+        var result = tester.Run("solution", "add-app", "--help");
+
+        await Assert.That(result.ExitCode).IsEqualTo(0);
+        await Assert.That(result.Output).Contains("<Target>");
+        await Assert.That(result.Output).Contains("--app");
+        await Assert.That(result.Output).Contains("--dry-run");
+        await Assert.That(result.Output).Contains("app validation");
+    }
+
+    [Test]
     public async Task CopyComponents_Help_DisclosesDefaultProtectionAndBypasses()
     {
         var tester = new CommandAppTester();

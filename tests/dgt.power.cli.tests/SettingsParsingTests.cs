@@ -249,6 +249,18 @@ public class SettingsParsingTests
     }
 
     [Test]
+    public async Task AddAppSettings_ParsesTargetAppAndDryRun()
+    {
+        var result = Parse<AddAppSettings>("target_solution", "--app", "sample_app", "--dry-run");
+        var settings = (AddAppSettings)result.Settings!;
+
+        await Assert.That(result.ExitCode).IsEqualTo(0);
+        await Assert.That(settings.Target).IsEqualTo("target_solution");
+        await Assert.That(settings.App).IsEqualTo("sample_app");
+        await Assert.That(settings.DryRun).IsTrue();
+    }
+
+    [Test]
     [Arguments(false, false)]
     [Arguments(false, true)]
     [Arguments(true, false)]

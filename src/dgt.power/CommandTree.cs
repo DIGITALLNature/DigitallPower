@@ -149,6 +149,10 @@ internal static class CommandTree
                 .WithExample("solution", "lint", "sample_solution", "-c", "lint.config.json", "--fail-on", "Warning")
                 .WithExample("solution", "lint", "sample_solution", "-c", "lint.config.json", "--baseline", "lint-baseline.sarif.json", "--update-baseline")
                 .WithExample("solution", "lint", "sample_solution", "-c", "lint.config.json", "--baseline", "lint-baseline.sarif.json", "--sarif-output", "lint.sarif.json");
+            solution.AddCommand<AddAppCommand>("add-app")
+                .WithDescription("Adds a model-driven app, removes newly added non-app-bound components, and requires app validation; dry-run cannot predict exact expansion")
+                .WithExample("solution", "add-app", "target_solution", "--app", "sample_app")
+                .WithExample("solution", "add-app", "target_solution", "--app", "sample_app", "--dry-run");
             solution.AddCommand<CopyComponentsCommand>("copy-components")
                 .WithDescription("Copies solution components from one or more source solutions into an unmanaged target solution")
                 .WithExample("solution", "copy-components", "target_solution", "--source", "source_solution")
