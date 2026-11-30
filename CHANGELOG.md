@@ -1,3 +1,9 @@
+# [3.0.0-beta.24](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.23...v3.0.0-beta.24) (2026-11-30)
+
+### Features
+
+* **solution:** add model-driven app with scoped cleanup ([#244](https://github.com/DIGITALLNature/DigitallPower/issues/244)) ([48d2e3a](https://github.com/DIGITALLNature/DigitallPower/commit/48d2e3a345001e00b2412cb878e29c45c816c08e))
+
 # [3.0.0-beta.23](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.22...v3.0.0-beta.23) (2026-11-27)
 
 ### Features
