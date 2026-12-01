@@ -9,8 +9,8 @@ public static class MappingPaths
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(input);
         ArgumentException.ThrowIfNullOrWhiteSpace(output);
-        var source = ResolvePath(Path.GetFullPath(input), 0);
-        var destination = ResolvePath(Path.GetFullPath(output), 0);
+        var source = ResolvePath(Path.GetFullPath(input), []);
+        var destination = ResolvePath(Path.GetFullPath(output), []);
         var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
             ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (string.Equals(source, destination, comparison))
@@ -23,29 +23,36 @@ public static class MappingPaths
         }
     }
 
-    private static string ResolvePath(string path, int depth)
+    private static string ResolvePath(string path, HashSet<string> resolving)
     {
-        if (depth > 64)
+        if (resolving.Count > 64 || !resolving.Add(path))
         {
-            throw new IOException("Too many symbolic links in file path.");
+            throw new IOException("Too many symbolic links or a symbolic link cycle in file path.");
         }
-        var root = Path.GetPathRoot(path) ?? throw new IOException("File path has no root.");
-        var current = root;
-        foreach (var component in path[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        try
         {
-            var candidate = Path.Combine(current, component);
-            FileSystemInfo? info = null;
-            if (Directory.Exists(candidate))
+            var root = Path.GetPathRoot(path) ?? throw new IOException("File path has no root.");
+            var current = root;
+            foreach (var component in path[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
             {
-                info = new DirectoryInfo(candidate);
+                var candidate = Path.Combine(current, component);
+                FileSystemInfo? info = null;
+                if (Directory.Exists(candidate))
+                {
+                    info = new DirectoryInfo(candidate);
+                }
+                else if (File.Exists(candidate))
+                {
+                    info = new FileInfo(candidate);
+                }
+                var target = info?.ResolveLinkTarget(true);
+                current = target is null ? candidate : ResolvePath(Path.GetFullPath(target.FullName), resolving);
             }
-            else if (File.Exists(candidate))
-            {
-                info = new FileInfo(candidate);
-            }
-            var target = info?.ResolveLinkTarget(true);
-            current = target is null ? candidate : ResolvePath(Path.GetFullPath(target.FullName), depth + 1);
+            return current;
         }
-        return current;
+        finally
+        {
+            resolving.Remove(path);
+        }
     }
 }

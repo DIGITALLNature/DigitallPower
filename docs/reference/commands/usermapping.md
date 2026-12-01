@@ -68,7 +68,8 @@ or control characters.
 
 For Excel formulas, recalculate and save the workbook in Excel before exporting. Export reads
 saved values and does not calculate formulas or execute macros; saved results may be stale.
-Missing or error-valued formula results in included mapping fields are rejected.
+An explicitly saved empty string is treated like an empty cell. Missing or error-valued formula
+results in included mapping fields are rejected.
 
 The final CSV contains exactly `Source,Destination`. Validate it using
 [Microsoft's migration guidance](https://learn.microsoft.com/en-us/power-platform/admin/move-environment-tenant#create-a-user-mapping-file).

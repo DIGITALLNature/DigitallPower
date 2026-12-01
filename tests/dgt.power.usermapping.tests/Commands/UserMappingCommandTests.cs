@@ -78,6 +78,12 @@ public class UserMappingCommandTests
                 var rows = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
                     .GetFirstChild<SheetData>()!.Elements<Row>().ToArray();
                 ReplaceCell(rows[1], "B2", "target@example.com");
+                var ignore = rows[1].Elements<Cell>().Single(cell => cell.CellReference?.Value == "C2");
+                rows[1].ReplaceChild(new Cell
+                {
+                    CellReference = "C2", DataType = CellValues.String,
+                    CellFormula = new CellFormula("IF(FALSE,\"Yes\",\"\")"), CellValue = new CellValue("")
+                }, ignore);
                 ReplaceCell(rows[2], "C3", "Yes");
             }
             var original = await File.ReadAllBytesAsync(draft);
@@ -96,7 +102,7 @@ public class UserMappingCommandTests
     }
 
     [Test]
-    public async Task Init_ExistingDraft_DoesNotAuthenticateOrReplace()
+    public async Task Init_ExistingDraft_RequiresOverwriteBeforeAuthenticating()
     {
         var directory = Directory.CreateTempSubdirectory();
         try
@@ -119,6 +125,9 @@ public class UserMappingCommandTests
             await Assert.That(result).IsFalse();
             await Assert.That(calls).IsZero();
             await Assert.That(await File.ReadAllTextAsync(draft)).IsEqualTo("original");
+            await Assert.That(init.Execute(new UserMappingInitSettings { Output = draft, Overwrite = true })).IsTrue();
+            await Assert.That(calls).IsEqualTo(1);
+            await Assert.That(await File.ReadAllTextAsync(draft)).IsEqualTo("Source,Destination\r\nsource@example.com,\r\n");
         }
         finally
         {

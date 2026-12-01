@@ -17,7 +17,9 @@ public class MappingPathsTests
             var input = Path.Combine(sourceDirectory.FullName, "usermapping.csv");
             await File.WriteAllTextAsync(input, "original");
             var alias = Path.Combine(directory.FullName, "alias");
-            Directory.CreateSymbolicLink(alias, sourceDirectory.FullName);
+            var intermediate = Path.Combine(directory.FullName, "intermediate");
+            Directory.CreateSymbolicLink(intermediate, sourceDirectory.FullName);
+            Directory.CreateSymbolicLink(alias, intermediate);
             await Assert.That(() => MappingPaths.ValidateExport(input, Path.Combine(alias, "usermapping.csv"), true))
                 .Throws<MappingFileException>();
             await Assert.That(await File.ReadAllTextAsync(input)).IsEqualTo("original");

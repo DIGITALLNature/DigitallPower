@@ -114,9 +114,10 @@ public class MappingWorkbookTests
     }
 
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task Read_FormulaWithoutUsableValue_Fails(bool excelError)
+    [Arguments("A2", "Source")]
+    [Arguments("B2", "Destination")]
+    [Arguments("C2", "Ignore")]
+    public async Task Read_EmptyStringFormulaCache_IsAcceptedAndValidated(string reference, string field)
     {
         var directory = Directory.CreateTempSubdirectory();
         try
@@ -128,11 +129,83 @@ public class MappingWorkbookTests
             {
                 var row = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
                     .GetFirstChild<SheetData>()!.Elements<Row>().Skip(1).Single();
-                Replace(row, "B2", new Cell
+                Replace(row, "B2", TextCell("B2", "target@example.com"));
+                Replace(row, reference, new Cell
                 {
-                    CellReference = "B2", DataType = excelError ? CellValues.Error : CellValues.String,
+                    CellReference = reference, DataType = CellValues.String,
+                    CellFormula = new CellFormula("IF(TRUE,\"\",\"\")"), CellValue = new CellValue("")
+                });
+            }
+
+            var result = MappingWorkbook.Read(path);
+            await Assert.That(result.Included).Count().IsEqualTo(1);
+            var errors = MappingValidation.Validate(result.Included);
+            if (field == "Ignore")
+            {
+                await Assert.That(errors).IsEmpty();
+            }
+            else
+            {
+                await Assert.That(errors).Contains($"Row 2: {field} is required.");
+            }
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
+    [Arguments("B2", false)]
+    [Arguments("B2", true)]
+    [Arguments("C2", false)]
+    [Arguments("C2", true)]
+    public async Task Read_FormulaWithoutUsableValue_Fails(string reference, bool excelError)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(directory.FullName, "draft.xlsx");
+            await MappingWorkbook.WriteDraftAsync(path,
+                [new SourceUser(Guid.NewGuid(), "First", "first@example.com", false)], false);
+            using (var document = SpreadsheetDocument.Open(path, true))
+            {
+                var row = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                    .GetFirstChild<SheetData>()!.Elements<Row>().Skip(1).Single();
+                Replace(row, reference, new Cell
+                {
+                    CellReference = reference, DataType = excelError ? CellValues.Error : CellValues.String,
                     CellFormula = new CellFormula("LOOKUP()"),
                     CellValue = excelError ? new CellValue("#N/A") : null
+                });
+            }
+            await Assert.That(() => MappingWorkbook.Read(path))
+                .Throws<MappingFileException>()
+                .WithMessageContaining("Row 2");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
+    public async Task Read_FormulaWithEmptyNumericCache_Fails()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(directory.FullName, "draft.xlsx");
+            await MappingWorkbook.WriteDraftAsync(path,
+                [new SourceUser(Guid.NewGuid(), "First", "first@example.com", false)], false);
+            using (var document = SpreadsheetDocument.Open(path, true))
+            {
+                var row = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                    .GetFirstChild<SheetData>()!.Elements<Row>().Skip(1).Single();
+                Replace(row, "C2", new Cell
+                {
+                    CellReference = "C2", DataType = CellValues.Number,
+                    CellFormula = new CellFormula("1"), CellValue = new CellValue("")
                 });
             }
             await Assert.That(() => MappingWorkbook.Read(path))
@@ -185,10 +258,11 @@ public class MappingWorkbookTests
             var users = new[] { new SourceUser(Guid.NewGuid(), "First", "first@example.com", false) };
             await Assert.That(async () => await MappingWorkbook.WriteDraftAsync(path, users, false)).Throws<IOException>();
             using var cancellation = new CancellationTokenSource();
+            var token = cancellation.Token;
             await cancellation.CancelAsync();
-            await Assert.That(async () => await MappingWorkbook.WriteDraftAsync(path, users, true, cancellationToken: cancellation.Token))
+            await Assert.That(async () => await MappingWorkbook.WriteDraftAsync(path, users, true, cancellationToken: token))
                 .Throws<OperationCanceledException>();
-            await Assert.That(await File.ReadAllTextAsync(path)).IsEqualTo("original");
+            await Assert.That(await File.ReadAllTextAsync(path, CancellationToken.None)).IsEqualTo("original");
             await Assert.That(Directory.GetFiles(directory.FullName)).Count().IsEqualTo(1);
         }
         finally

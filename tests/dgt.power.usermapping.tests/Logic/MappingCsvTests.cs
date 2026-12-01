@@ -74,10 +74,11 @@ public class MappingCsvTests
             await Assert.That(async () => await MappingCsv.WriteAsync(path, rows, false))
                 .Throws<IOException>();
             using var cancellation = new CancellationTokenSource();
+            var token = cancellation.Token;
             await cancellation.CancelAsync();
-            await Assert.That(async () => await MappingCsv.WriteAsync(path, rows, true, cancellation.Token))
+            await Assert.That(async () => await MappingCsv.WriteAsync(path, rows, true, token))
                 .Throws<OperationCanceledException>();
-            await Assert.That(await File.ReadAllTextAsync(path)).IsEqualTo("original");
+            await Assert.That(await File.ReadAllTextAsync(path, CancellationToken.None)).IsEqualTo("original");
             await Assert.That(Directory.GetFiles(directory.FullName)).Count().IsEqualTo(1);
         }
         finally

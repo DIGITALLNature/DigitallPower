@@ -74,7 +74,7 @@ public static class MappingWorkbook
         try
         {
             buffer.Position = 0;
-            await using (var output = new FileStream(temporary, FileMode.CreateNew, System.IO.FileAccess.Write, FileShare.None))
+            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 await buffer.CopyToAsync(output, cancellationToken);
                 await output.FlushAsync(cancellationToken);
@@ -220,7 +220,9 @@ public static class MappingWorkbook
         {
             throw new MappingFileException($"Row {row}: cell {cell.CellReference} contains an Excel error.");
         }
-        if (cell.CellFormula is not null && string.IsNullOrEmpty(cell.CellValue?.Text))
+        if (cell.CellFormula is not null &&
+            (cell.CellValue is null ||
+             (string.IsNullOrEmpty(cell.CellValue.Text) && cell.DataType?.Value != CellValues.String)))
         {
             throw new MappingFileException($"Row {row}: formula in {cell.CellReference} has no saved value.");
         }

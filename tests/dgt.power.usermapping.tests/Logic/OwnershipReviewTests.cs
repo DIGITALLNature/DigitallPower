@@ -24,7 +24,7 @@ public class OwnershipReviewTests
 
         var result = await new OwnershipReview(service).ReadAsync([user], ["account"]);
 
-        await Assert.That(executor.Pages).IsEquivalentTo([("account", 1, (string?)null), ("account", 2, (string?)"next")]);
+        await Assert.That(executor.Pages).IsEquivalentTo([("account", 1, (string?)null), ("account", 2, "next")]);
         await Assert.That(result.Observed[user.Id]).IsEquivalentTo(["account"]);
         await Assert.That(result.CheckedTables).IsEquivalentTo(["account"]);
         await Assert.That(result.IncompleteTables).IsEmpty();
@@ -75,12 +75,9 @@ public class OwnershipReviewTests
     public async Task ReadAsync_CancellationBetweenPages_Propagates()
     {
         using var cancellation = new CancellationTokenSource();
-        var executor = new RecordsExecutor(Guid.NewGuid(), onPage: () =>
-        {
-            // ReSharper disable once AccessToDisposedClosure — the query completes before disposal.
-            cancellation.Cancel();
-        });
-        await Assert.That(async () => await new OwnershipReview(Service(executor)).ReadAsync([], ["account"], cancellation.Token))
+        var token = cancellation.Token;
+        var executor = new RecordsExecutor(Guid.NewGuid(), onPage: cancellation.Cancel);
+        await Assert.That(async () => await new OwnershipReview(Service(executor)).ReadAsync([], ["account"], token))
             .Throws<OperationCanceledException>();
         await Assert.That(executor.Pages).Count().IsEqualTo(1);
     }
