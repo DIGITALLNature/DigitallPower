@@ -31,12 +31,17 @@ public sealed class UserMappingInitCommand(ICommandSpanFactory spans, IDataverse
                 throw new IOException("Output already exists. Use --overwrite to replace it.");
             }
             var service = await connection.GetServiceAsync();
-            var (users, excluded) = await new SourceUserInventory(service).ReadAsync(cancellationToken);
+            var (users, excluded) = await new SourceUserInventory(service).ReadAsync(settings.BusinessUnit, cancellationToken);
             OwnershipReviewResult? ownership = null;
             if (settings.Owners is not null)
             {
                 ownership = await new OwnershipReview(service).ReadAsync(users,
                     settings.Owners == "selected" ? settings.Tables : null, cancellationToken);
+            }
+            AssignmentReviewResult? assignments = null;
+            if (settings.Roles || settings.Teams)
+            {
+                assignments = await new AssignmentReview(service).ReadAsync(users, settings.Roles, settings.Teams, cancellationToken);
             }
             SourceUserInventoryReport.Write(Console, users, excluded);
             if (ownership is not null)
@@ -45,7 +50,8 @@ public sealed class UserMappingInitCommand(ICommandSpanFactory spans, IDataverse
             }
             if (settings.Format == "xlsx")
             {
-                await MappingWorkbook.WriteDraftAsync(output, users, settings.Overwrite, ownership, cancellationToken);
+                await MappingWorkbook.WriteDraftAsync(output, users, settings.Overwrite, ownership,
+                    assignments, settings.BusinessUnit, cancellationToken);
             }
             else
             {

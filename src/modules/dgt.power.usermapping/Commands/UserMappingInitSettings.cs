@@ -29,6 +29,18 @@ public sealed class UserMappingInitSettings : BaseProgramSettings
     public string[]? Tables { get; init; }
 #pragma warning restore CA1819
 
+    [CommandOption("--roles")]
+    [Description("Include directly and team-assigned security roles in the workbook.")]
+    public bool Roles { get; init; }
+
+    [CommandOption("--teams")]
+    [Description("Include team memberships except default business-unit teams in the workbook.")]
+    public bool Teams { get; init; }
+
+    [CommandOption("--business-unit")]
+    [Description("Include each user's business unit in the workbook.")]
+    public bool BusinessUnit { get; init; }
+
     [CommandOption("--overwrite")]
     [Description("Allow replacing an existing draft.")]
     public bool Overwrite { get; init; }
@@ -46,6 +58,10 @@ public sealed class UserMappingInitSettings : BaseProgramSettings
         if (!string.Equals(Path.GetExtension(Output), $".{Format}", StringComparison.OrdinalIgnoreCase))
         {
             return ValidationResult.Error($"Output must have a .{Format} extension.");
+        }
+        if (Format != "xlsx" && (Roles || Teams || BusinessUnit))
+        {
+            return ValidationResult.Error("--roles, --teams and --business-unit require --format xlsx.");
         }
         if (Owners is not (null or "all" or "selected"))
         {

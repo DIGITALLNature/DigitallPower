@@ -19,6 +19,16 @@ public class UserMappingSettingsTests
     }
 
     [Test]
+    public async Task Init_WorkbookReviewOptions_RequireWorkbook()
+    {
+        await Assert.That(new UserMappingInitSettings { Output = "draft.csv", Roles = true }.Validate().Successful).IsFalse();
+        await Assert.That(new UserMappingInitSettings { Output = "draft.csv", Teams = true }.Validate().Successful).IsFalse();
+        await Assert.That(new UserMappingInitSettings { Output = "draft.csv", BusinessUnit = true }.Validate().Successful).IsFalse();
+        await Assert.That(new UserMappingInitSettings
+            { Output = "draft.xlsx", Format = "xlsx", Roles = true, Teams = true, BusinessUnit = true }.Validate().Successful).IsTrue();
+    }
+
+    [Test]
     public async Task Export_RequiresSupportedInputAndExactOutputName()
     {
         await Assert.That(new UserMappingExportSettings { Input = "draft.xlsx", Output = "usermapping.csv" }.Validate().Successful).IsTrue();

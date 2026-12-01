@@ -78,6 +78,33 @@ public class MappingWorkbookTests
     }
 
     [Test]
+    public async Task Draft_ReviewColumnsAreOptional()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var user = new SourceUser(Guid.NewGuid(), "First", "first@example.com", false, "North");
+            var path = Path.Combine(directory.FullName, "draft.xlsx");
+            var assignments = new AssignmentReviewResult(
+                new Dictionary<Guid, IReadOnlyList<string>> { [user.Id] = ["Direct", "Team role *"] }, null);
+            await MappingWorkbook.WriteDraftAsync(path, [user], false, assignments: assignments, businessUnit: true);
+            using var document = SpreadsheetDocument.Open(path, false);
+            var rows = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                .GetFirstChild<SheetData>()!.Elements<Row>().ToArray();
+            await Assert.That(rows[0].Elements<Cell>().Select(cell => cell.InlineString!.InnerText))
+                .IsEquivalentTo(["Source", "Destination", "Ignore", "Name", "Disabled", "Security roles", "Business unit"]);
+            await Assert.That(rows[1].Elements<Cell>().Single(cell => cell.CellReference == "F2").InlineString!.InnerText)
+                .IsEqualTo("Direct, Team role *");
+            await Assert.That(rows[1].Elements<Cell>().Single(cell => cell.CellReference == "G2").InlineString!.InnerText)
+                .IsEqualTo("North");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
     public async Task Read_UsesSavedFormulaValueAndIncludesBlankIgnore()
     {
         var directory = Directory.CreateTempSubdirectory();

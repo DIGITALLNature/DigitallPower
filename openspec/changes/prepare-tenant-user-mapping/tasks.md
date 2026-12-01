@@ -34,6 +34,14 @@
 - [x] 5.2 Update the main capability spec after implementation and run `pnpm exec openspec validate --all`; verify the change remains active.
 - [x] 5.3 Run the focused module tests, CLI tests and solution build; record results and address failures caused by this change.
 
+## 6. Optional Workbook Assignment Review
+
+- [x] 6.1 Add independent workbook-only role, team and business-unit options with validation and CLI settings-parsing tests.
+- [x] 6.2 Read all pages of direct and team-assigned roles and memberships; exclude default business-unit teams only from the team list, deduplicate roles, prefer direct assignments and mark team-only roles. Test paging, errors and cancellation.
+- [x] 6.3 Add requested workbook review columns and test optionality, role precedence, team exclusion, business-unit output and unchanged final CSV.
+- [x] 6.4 Document the options, role marker, assignment visibility and permissions; synchronize the main spec and validate the change.
+- [x] 6.5 Run focused module and CLI tests, solution build and OpenSpec validation.
+
 ## Workflow follow-up
 
 - Keep the change active until its implementation is merged to `main` and included in a published stable release; verify the PR, release and ancestry before a separate archive follow-up.

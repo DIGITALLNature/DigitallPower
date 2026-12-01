@@ -3,4 +3,4 @@
 
 namespace dgt.power.usermapping.Logic;
 
-public sealed record SourceUser(Guid Id, string? Name, string Source, bool? Disabled);
+public sealed record SourceUser(Guid Id, string? Name, string Source, bool? Disabled, string? BusinessUnit = null);

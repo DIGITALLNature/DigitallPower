@@ -13,15 +13,17 @@ public static class MappingWorkbook
     private const string SheetName = "Mapping";
 
     public static Task WriteDraftAsync(string path, IEnumerable<SourceUser> users, bool overwrite,
-        OwnershipReviewResult? ownership = null, CancellationToken cancellationToken = default)
+        OwnershipReviewResult? ownership = null, AssignmentReviewResult? assignments = null,
+        bool businessUnit = false, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(users);
-        return WriteDraftCoreAsync(path, users, overwrite, ownership, cancellationToken);
+        return WriteDraftCoreAsync(path, users, overwrite, ownership, assignments, businessUnit, cancellationToken);
     }
 
     private static async Task WriteDraftCoreAsync(string path, IEnumerable<SourceUser> users, bool overwrite,
-        OwnershipReviewResult? ownership, CancellationToken cancellationToken)
+        OwnershipReviewResult? ownership, AssignmentReviewResult? assignments, bool businessUnit,
+        CancellationToken cancellationToken)
     {
         var fullPath = Path.GetFullPath(path);
         if (!overwrite && File.Exists(fullPath))
@@ -49,6 +51,18 @@ public static class MappingWorkbook
             {
                 headers.Add("Observed ownership");
             }
+            if (assignments?.Roles is not null)
+            {
+                headers.Add("Security roles");
+            }
+            if (assignments?.Teams is not null)
+            {
+                headers.Add("Teams");
+            }
+            if (businessUnit)
+            {
+                headers.Add("Business unit");
+            }
             data.AppendChild(CreateRow(1, headers));
             uint number = 2;
             foreach (var user in users)
@@ -61,6 +75,18 @@ public static class MappingWorkbook
                 if (ownership is not null)
                 {
                     values.Add(ownership.Observed.TryGetValue(user.Id, out var tables) ? string.Join(", ", tables) : "");
+                }
+                if (assignments?.Roles is not null)
+                {
+                    values.Add(string.Join(", ", assignments.Roles[user.Id]));
+                }
+                if (assignments?.Teams is not null)
+                {
+                    values.Add(string.Join(", ", assignments.Teams[user.Id]));
+                }
+                if (businessUnit)
+                {
+                    values.Add(user.BusinessUnit ?? throw new MappingFileException($"Business unit name is unavailable for user {user.Id}."));
                 }
                 data.AppendChild(CreateRow(number++, values));
             }
