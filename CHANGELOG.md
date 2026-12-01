@@ -1,3 +1,11 @@
+# [3.0.0-beta.27](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.26...v3.0.0-beta.27) (2026-12-01)
+
+* feat(usermapping)!: accept comma-separated owner tables ([#248](https://github.com/DIGITALLNature/DigitallPower/issues/248)) ([6770521](https://github.com/DIGITALLNature/DigitallPower/commit/677052177b89be48571d3b508c42ed32ab02114a))
+
+### BREAKING CHANGES
+
+* replace repeated --table options with --tables and a comma-separated list.
+
 # [3.0.0-beta.26](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.25...v3.0.0-beta.26) (2026-12-01)
 
 ### Features
