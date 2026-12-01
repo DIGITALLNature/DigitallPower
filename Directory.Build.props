@@ -19,9 +19,9 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Version>3.0.0-beta.25</Version>
-    <InformationalVersion>3.0.0-beta.25</InformationalVersion>
-    <RepositoryCommit>661a53f43e4906d57e2b04368ce41fd56595c799</RepositoryCommit>
+    <Version>3.0.0-beta.26</Version>
+    <InformationalVersion>3.0.0-beta.26</InformationalVersion>
+    <RepositoryCommit>b599064820ff1eaf958c96a19c613c654e0bba46</RepositoryCommit>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">

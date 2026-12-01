@@ -1,3 +1,9 @@
+# [3.0.0-beta.26](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.25...v3.0.0-beta.26) (2026-12-01)
+
+### Features
+
+* **usermapping:** add assignment review to workbooks ([#247](https://github.com/DIGITALLNature/DigitallPower/issues/247)) ([b599064](https://github.com/DIGITALLNature/DigitallPower/commit/b599064820ff1eaf958c96a19c613c654e0bba46))
+
 # [3.0.0-beta.25](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.24...v3.0.0-beta.25) (2026-12-01)
 
 ### Features
