@@ -1,3 +1,9 @@
+# [3.0.0-beta.25](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.24...v3.0.0-beta.25) (2026-12-01)
+
+### Features
+
+* **usermapping:** prepare tenant migration mappings ([#246](https://github.com/DIGITALLNature/DigitallPower/issues/246)) ([661a53f](https://github.com/DIGITALLNature/DigitallPower/commit/661a53f43e4906d57e2b04368ce41fd56595c799))
+
 # [3.0.0-beta.24](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.23...v3.0.0-beta.24) (2026-11-30)
 
 ### Features
