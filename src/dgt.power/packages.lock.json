@@ -614,7 +614,7 @@
           "Microsoft.PowerPlatform.Dataverse.Client.Dynamics": "[1.2.27, )",
           "Spectre.Console.Cli": "[0.57.2, )",
           "System.Security.Cryptography.Xml": "[10.0.13, )",
-          "dgt.power.common": "[3.0.0-beta.18, )"
+          "dgt.power.common": "[3.0.0-beta.24, )"
         }
       },
       "dgt.power.common": {
@@ -631,20 +631,20 @@
       "dgt.power.connection": {
         "type": "Project",
         "dependencies": {
-          "dgt.power.common": "[3.0.0-beta.18, )"
+          "dgt.power.common": "[3.0.0-beta.24, )"
         }
       },
       "dgt.power.documenttemplates": {
         "type": "Project",
         "dependencies": {
           "DocumentFormat.OpenXml": "[3.5.1, )",
-          "dgt.power.common": "[3.0.0-beta.18, )"
+          "dgt.power.common": "[3.0.0-beta.24, )"
         }
       },
       "dgt.power.duplicaterules": {
         "type": "Project",
         "dependencies": {
-          "dgt.power.common": "[3.0.0-beta.18, )"
+          "dgt.power.common": "[3.0.0-beta.24, )"
         }
       },
       "dgt.power.plugin": {
@@ -653,32 +653,39 @@
           "Microsoft.Extensions.FileSystemGlobbing": "[10.0.13, )",
           "NuGet.Packaging": "[7.9.0, )",
           "System.Reflection.MetadataLoadContext": "[10.0.13, )",
-          "dgt.power.common": "[3.0.0-beta.18, )"
+          "dgt.power.common": "[3.0.0-beta.24, )"
         }
       },
       "dgt.power.process": {
         "type": "Project",
         "dependencies": {
-          "dgt.power.common": "[3.0.0-beta.18, )"
+          "dgt.power.common": "[3.0.0-beta.24, )"
         }
       },
       "dgt.power.solution": {
         "type": "Project",
         "dependencies": {
           "Sarif.Sdk": "[5.8.0, )",
-          "dgt.power.common": "[3.0.0-beta.18, )"
+          "dgt.power.common": "[3.0.0-beta.24, )"
         }
       },
       "dgt.power.teamtemplates": {
         "type": "Project",
         "dependencies": {
-          "dgt.power.common": "[3.0.0-beta.18, )"
+          "dgt.power.common": "[3.0.0-beta.24, )"
         }
       },
       "dgt.power.telemetry": {
         "type": "Project",
         "dependencies": {
-          "dgt.power.common": "[3.0.0-beta.18, )"
+          "dgt.power.common": "[3.0.0-beta.24, )"
+        }
+      },
+      "dgt.power.usermapping": {
+        "type": "Project",
+        "dependencies": {
+          "DocumentFormat.OpenXml": "[3.5.1, )",
+          "dgt.power.common": "[3.0.0-beta.24, )"
         }
       },
       "dgt.power.webresource": {
@@ -687,7 +694,7 @@
           "Microsoft.PowerPlatform.Dataverse.Client": "[1.2.27, )",
           "Spectre.Console.Cli": "[0.57.2, )",
           "System.Security.Cryptography.Xml": "[10.0.13, )",
-          "dgt.power.common": "[3.0.0-beta.18, )"
+          "dgt.power.common": "[3.0.0-beta.24, )"
         }
       }
     }

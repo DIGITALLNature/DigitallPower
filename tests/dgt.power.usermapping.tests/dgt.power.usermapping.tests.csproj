@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <EnforceCodeStyleInBuild>True</EnforceCodeStyleInBuild>
+    <EnableNETAnalyzers>True</EnableNETAnalyzers>
+    <AnalysisLevel>latest-minimum</AnalysisLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Update="TUnit" Version="1.76.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/modules/dgt.power.usermapping/dgt.power.usermapping.csproj" />
+    <ProjectReference Include="../dgt.power.tests/dgt.power.tests.csproj" />
+  </ItemGroup>
+</Project>
