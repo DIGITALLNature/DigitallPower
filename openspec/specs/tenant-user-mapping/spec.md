@@ -149,12 +149,24 @@ an incomplete output presented as a successful file.
 Draft preparation SHALL offer optional ownership review for either all suitable tables or
 explicitly selected tables. It SHALL identify selected users observed owning records and
 present the result in the console or workbook. Ownership SHALL NOT select or exclude users
-from the mapping.
+from the mapping. Selected table logical names SHALL be supplied as a comma-separated
+`--tables` list; empty and invalid entries SHALL be rejected before connecting.
 
 #### Scenario: Ownership in a selected table
 - **WHEN** ownership review includes a table and an included user owns a visible record in it
 - **THEN** the user is identified as an observed owner
 - **AND** the user remains in the draft
+
+#### Scenario: Ownership across selected tables
+- **WHEN** several tables are selected and different users own visible records in each
+- **THEN** the review identifies users observed in any selected table
+- **AND** identifies every selected table in which each user was observed
+- **AND** all selected users remain in the draft
+
+#### Scenario: Comma-separated table names
+- **WHEN** the user provides `--tables account,contact` with `--owners selected`
+- **THEN** the review checks both tables
+- **AND** the previous repeatable `--table` option is not accepted
 
 #### Scenario: Ownership review is not requested
 - **WHEN** a draft is created without ownership review

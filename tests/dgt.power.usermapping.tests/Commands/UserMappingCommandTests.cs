@@ -12,6 +12,7 @@ using DocumentFormat.OpenXml.Spreadsheet;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
 using Spectre.Console.Testing;
 
@@ -134,6 +135,54 @@ public class UserMappingCommandTests
             await Assert.That(ExportContext(console).Execute(new UserMappingExportSettings { Input = draft, Output = output })).IsTrue();
             await Assert.That(await File.ReadAllTextAsync(output)).IsEqualTo(
                 "Source,Destination\r\nsource@example.com,target@example.com\r\n");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
+    public async Task Init_SelectedTables_CombinesOwnersAndKeepsUnobservedUsers()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var connection = Mock.Of<IDataverseConnection>();
+            using var console = new TestConsole();
+            console.Profile.Width = 200;
+            var draft = Path.Combine(directory.FullName, "draft.xlsx");
+            var records = new OwnershipRecordsExecutor();
+            var init = new CommandTestContextBuilder<UserMappingInitCommand, UserMappingInitSettings>()
+                .WithServiceCollection(new TestServiceCollection().AddSingleton(connection.Object))
+                .WithAnsiConsole(console).WithFakeMessageExecutor(records)
+                .WithFakeMessageExecutor(new OwnershipMetadataExecutor())
+                .WithCustomConfiguration(service => connection.GetServiceAsync().Returns(() => service))
+                .Build();
+
+            var success = init.Execute(new UserMappingInitSettings
+            {
+                Output = draft, Format = "xlsx", Owners = "selected", Tables = " account, contact "
+            });
+
+            await Assert.That(success).IsTrue();
+            await Assert.That(records.Pages).IsEquivalentTo([
+                ("account", 1, (string?)null), ("account", 2, "next"),
+                ("contact", 1, (string?)null), ("contact", 2, "next")]);
+            using var document = SpreadsheetDocument.Open(draft, false);
+            var rows = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                .GetFirstChild<SheetData>()!.Elements<Row>().Skip(1).ToArray();
+            var values = rows.ToDictionary(
+                row => row.Elements<Cell>().Single(cell => cell.CellReference!.Value!.StartsWith("A", StringComparison.Ordinal)).InnerText,
+                row => row.Elements<Cell>().Single(cell => cell.CellReference!.Value!.StartsWith("F", StringComparison.Ordinal)).InnerText);
+            await Assert.That(values.Count).IsEqualTo(4);
+            await Assert.That(values["account@example.com"]).IsEqualTo("account");
+            await Assert.That(values["contact@example.com"]).IsEqualTo("contact");
+            await Assert.That(values["both@example.com"]).IsEqualTo("account, contact");
+            await Assert.That(values["none@example.com"]).IsEqualTo("");
+            await Assert.That(console.Output).Contains("Observed owner: account@example.com (account)");
+            await Assert.That(console.Output).Contains("Observed owner: contact@example.com (contact)");
+            await Assert.That(console.Output).Contains("Observed owner: both@example.com (account, contact)");
         }
         finally
         {
@@ -278,6 +327,67 @@ public class UserMappingCommandTests
                 [nameof(RetrieveMultipleResponse.EntityCollection)] = new EntityCollection(users)
             };
         }
+    }
+
+    private sealed class OwnershipMetadataExecutor : IOrganizationRequestFake
+    {
+        public Type ForType => typeof(RetrieveAllEntitiesRequest);
+
+        public OrganizationResponse Execute(OrganizationRequest organizationRequest, FakeOrganizationService fakeOrganizationService) =>
+            new RetrieveAllEntitiesResponse
+            {
+                Results = { ["EntityMetadata"] = new EntityMetadata[]
+                {
+                    new() { LogicalName = "account", OwnershipType = OwnershipTypes.UserOwned },
+                    new() { LogicalName = "contact", OwnershipType = OwnershipTypes.UserOwned }
+                } }
+            };
+    }
+
+    private sealed class OwnershipRecordsExecutor : IOrganizationRequestFake
+    {
+        private readonly Guid _account = Guid.NewGuid();
+        private readonly Guid _contact = Guid.NewGuid();
+        private readonly Guid _both = Guid.NewGuid();
+        private readonly Guid _none = Guid.NewGuid();
+        public Type ForType => typeof(RetrieveMultipleRequest);
+        public List<(string Table, int Page, string? Cookie)> Pages { get; } = [];
+
+        public OrganizationResponse Execute(OrganizationRequest organizationRequest, FakeOrganizationService fakeOrganizationService)
+        {
+            var query = (QueryExpression)((RetrieveMultipleRequest)organizationRequest).Query;
+            if (query.EntityName == "systemuser")
+            {
+                return Response([User(_account, "account"), User(_contact, "contact"),
+                    User(_both, "both"), User(_none, "none")]);
+            }
+            var page = query.PageInfo.PageNumber;
+            Pages.Add((query.EntityName, page, query.PageInfo.PagingCookie));
+            var id = page == 2 ? _both : query.EntityName switch
+            {
+                "account" => _account,
+                "contact" => _contact,
+                _ => throw new InvalidOperationException($"Unexpected table {query.EntityName}")
+            };
+            return Response([new Entity(query.EntityName, Guid.NewGuid())
+            {
+                ["ownerid"] = new EntityReference("systemuser", id)
+            }], page == 1);
+        }
+
+        private static Entity User(Guid id, string name) => new("systemuser", id)
+        {
+            ["fullname"] = name, ["windowsliveid"] = $"{name}@example.com",
+            ["accessmode"] = new OptionSetValue(0), ["azurestate"] = new OptionSetValue(0)
+        };
+
+        private static RetrieveMultipleResponse Response(Entity[] rows, bool more = false) => new()
+        {
+            [nameof(RetrieveMultipleResponse.EntityCollection)] = new EntityCollection(rows)
+            {
+                MoreRecords = more, PagingCookie = more ? "next" : null
+            }
+        };
     }
 
     private sealed class ReviewExecutor : IOrganizationRequestFake

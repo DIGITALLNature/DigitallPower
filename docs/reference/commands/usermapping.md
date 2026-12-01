@@ -22,7 +22,7 @@ dgtp usermapping init ./draft.xlsx --format xlsx --connection source
 |--------|-------------|
 | `--format <Format>` | `csv` (default) or `xlsx`; use the corresponding file extension |
 | `--owners <Scope>` | Optionally review visible ownership in `all` or `selected` tables |
-| `--table <LogicalName>` | Table to review with `--owners selected`; repeat for multiple tables |
+| `--tables <LogicalNames>` | Comma-separated logical table names to review with `--owners selected` |
 | `--roles` | Add directly and team-assigned security role names to the workbook |
 | `--teams` | Add team names to the workbook, excluding default business-unit teams |
 | `--business-unit` | Add the user's business-unit name to the workbook |
@@ -46,7 +46,7 @@ or change any Dataverse records. Additional columns and sheets may be used for r
 ### Optional ownership review
 
 ```bash
-dgtp usermapping init ./draft.xlsx --format xlsx --owners selected --table account --table contact
+dgtp usermapping init ./draft.xlsx --format xlsx --owners selected --tables account,contact
 dgtp usermapping init ./draft.csv --owners all
 ```
 
@@ -55,6 +55,9 @@ the selected tables and only observes records visible to the source connection. 
 reported scope and any tables that could not be fully queried; an unobserved user is **not**
 confirmed to own no records. Observed owners are listed in the console and, for workbook drafts,
 in the `Observed ownership` column. Ownership findings do not add or remove users from the draft.
+For multiple selected tables, a user is reported if they own a visible record in any of them;
+the workbook lists each table where ownership was observed. The previous repeatable `--table`
+option is no longer supported.
 
 ### Optional assignment and business-unit review
 

@@ -11,11 +11,26 @@ public class UserMappingSettingsTests
     public async Task Init_InvalidScopeAndFormat_AreRejected()
     {
         await Assert.That(new UserMappingInitSettings { Output = "draft.csv", Owners = "selected" }.Validate().Successful).IsFalse();
-        await Assert.That(new UserMappingInitSettings { Output = "draft.csv", Owners = "all", Tables = ["account"] }.Validate().Successful).IsFalse();
-        await Assert.That(new UserMappingInitSettings { Output = "draft.csv", Tables = ["account"] }.Validate().Successful).IsFalse();
-        await Assert.That(new UserMappingInitSettings { Output = "draft.csv", Owners = "selected", Tables = ["*"] }.Validate().Successful).IsFalse();
+        await Assert.That(new UserMappingInitSettings { Output = "draft.csv", Owners = "all", Tables = "account" }.Validate().Successful).IsFalse();
+        await Assert.That(new UserMappingInitSettings { Output = "draft.csv", Tables = "account" }.Validate().Successful).IsFalse();
+        await Assert.That(new UserMappingInitSettings { Output = "draft.csv", Owners = "selected", Tables = "*" }.Validate().Successful).IsFalse();
         await Assert.That(new UserMappingInitSettings { Output = "draft.csv", Format = "xlsx" }.Validate().Successful).IsFalse();
-        await Assert.That(new UserMappingInitSettings { Output = "draft.xlsx", Format = "xlsx", Owners = "selected", Tables = ["account"] }.Validate().Successful).IsTrue();
+        await Assert.That(new UserMappingInitSettings { Output = "draft.xlsx", Format = "xlsx", Owners = "selected", Tables = "account" }.Validate().Successful).IsTrue();
+    }
+
+    [Test]
+    [Arguments("account,contact", true)]
+    [Arguments(" account , contact ", true)]
+    [Arguments("account,,contact", false)]
+    [Arguments(",account", false)]
+    [Arguments("account,", false)]
+    [Arguments("account,  ", false)]
+    [Arguments("account,con*tact", false)]
+    [Arguments("", false)]
+    public async Task Init_TableList_ValidatesEachEntry(string tables, bool valid)
+    {
+        var settings = new UserMappingInitSettings { Output = "draft.csv", Owners = "selected", Tables = tables };
+        await Assert.That(settings.Validate().Successful).IsEqualTo(valid);
     }
 
     [Test]

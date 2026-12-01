@@ -23,11 +23,9 @@ public sealed class UserMappingInitSettings : BaseProgramSettings
     [Description("Optionally review observed ownership in all or selected tables.")]
     public string? Owners { get; init; }
 
-    [CommandOption("--table <LogicalName>")]
-    [Description("Table to review with --owners selected; repeat for multiple tables.")]
-#pragma warning disable CA1819 // Spectre.Console binds repeatable options through arrays.
-    public string[]? Tables { get; init; }
-#pragma warning restore CA1819
+    [CommandOption("--tables <LogicalNames>")]
+    [Description("Comma-separated table logical names to review with --owners selected.")]
+    public string? Tables { get; init; }
 
     [CommandOption("--roles")]
     [Description("Include directly and team-assigned security roles in the workbook.")]
@@ -67,19 +65,19 @@ public sealed class UserMappingInitSettings : BaseProgramSettings
         {
             return ValidationResult.Error("--owners must be all or selected.");
         }
-        if (Owners == "selected" && Tables is not { Length: > 0 })
+        if (Owners == "selected" && string.IsNullOrWhiteSpace(Tables))
         {
-            return ValidationResult.Error("--owners selected requires at least one --table.");
+            return ValidationResult.Error("--owners selected requires --tables.");
         }
-        if (Owners != "selected" && Tables is { Length: > 0 })
+        if (Owners != "selected" && Tables is not null)
         {
-            return ValidationResult.Error("--table requires --owners selected.");
+            return ValidationResult.Error("--tables requires --owners selected.");
         }
-        if (Tables is not null && Array.Exists(Tables, table =>
+        if (Tables is not null && Array.Exists(Tables.Split(',', StringSplitOptions.TrimEntries), table =>
                 string.IsNullOrWhiteSpace(table) ||
                 table.Any(character => !char.IsAsciiLetterOrDigit(character) && character != '_')))
         {
-            return ValidationResult.Error("--table requires exact logical names.");
+            return ValidationResult.Error("--tables requires comma-separated exact logical names without empty entries.");
         }
         return ValidationResult.Success();
     }

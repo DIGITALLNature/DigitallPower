@@ -22,7 +22,8 @@ and convert into Microsoft's required CSV without losing sight of historical use
 - Optionally highlight users who own records, checking either selected tables or all
   suitable tables. Report restricted or incomplete ownership checks rather than implying
   full coverage. Ownership does not automatically exclude or migrate a user. Display
-  CSV review information in the console rather than producing a separate report.
+  CSV review information in the console rather than producing a separate report. Specify
+  selected tables as a comma-separated `--tables` list instead of repeated `--table` options.
 - Optionally add workbook review columns for security roles, team memberships excluding
   the automatic business-unit team, and the user's business unit. Include roles assigned
   directly or through teams, marking team-only roles and preferring direct assignment when

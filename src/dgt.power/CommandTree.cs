@@ -61,7 +61,7 @@ internal static class CommandTree
             mapping.AddCommand<UserMappingInitCommand>("init")
                 .WithDescription("Creates a user-mapping draft from the source environment")
                 .WithExample("usermapping", "init", "./draft.csv")
-                .WithExample("usermapping", "init", "./draft.xlsx", "--format", "xlsx", "--owners", "selected", "--table", "account");
+                .WithExample("usermapping", "init", "./draft.xlsx", "--format", "xlsx", "--owners", "selected", "--tables", "account,contact");
             mapping.AddCommand<UserMappingExportCommand>("export")
                 .WithDescription("Validates an edited draft and exports Microsoft's usermapping.csv")
                 .WithExample("usermapping", "export", "./draft.xlsx", "./usermapping.csv");

@@ -40,13 +40,13 @@ public class SettingsParsingTests
     public async Task UserMappingInitSettings_ParsesOptionsAndDefaults()
     {
         var result = Parse<UserMappingInitSettings>("draft.xlsx", "--format", "xlsx", "--owners", "selected",
-            "--table", "account", "--table", "contact", "--roles", "--teams", "--business-unit", "--overwrite", "--connection", "source");
+            "--tables", "account,contact", "--roles", "--teams", "--business-unit", "--overwrite", "--connection", "source");
         var settings = (UserMappingInitSettings)result.Settings!;
         await Assert.That(result.ExitCode).IsEqualTo(0);
         await Assert.That(settings.Output).IsEqualTo("draft.xlsx");
         await Assert.That(settings.Format).IsEqualTo("xlsx");
         await Assert.That(settings.Owners).IsEqualTo("selected");
-        await Assert.That(settings.Tables!).IsEquivalentTo(["account", "contact"]);
+        await Assert.That(settings.Tables).IsEqualTo("account,contact");
         await Assert.That(settings.Roles).IsTrue();
         await Assert.That(settings.Teams).IsTrue();
         await Assert.That(settings.BusinessUnit).IsTrue();
@@ -59,6 +59,14 @@ public class SettingsParsingTests
         await Assert.That(defaults.Teams).IsFalse();
         await Assert.That(defaults.BusinessUnit).IsFalse();
         await Assert.That(defaults.Overwrite).IsFalse();
+    }
+
+    [Test]
+    public async Task UserMappingInitSettings_OldTableOption_IsRejected()
+    {
+        var result = Parse<UserMappingInitSettings>("draft.xlsx", "--format", "xlsx", "--owners", "selected",
+            "--table", "account");
+        await Assert.That(result.ExitCode).IsNotEqualTo(0);
     }
 
     [Test]
