@@ -36,7 +36,8 @@ public sealed class UserMappingInitCommand(ICommandSpanFactory spans, IDataverse
             if (settings.Owners is not null)
             {
                 ownership = await new OwnershipReview(service).ReadAsync(users,
-                    settings.Owners == "selected" ? settings.Tables : null, cancellationToken);
+                    settings.Owners == "selected" ? settings.Tables!.Split(',', StringSplitOptions.TrimEntries) : null,
+                    cancellationToken);
             }
             AssignmentReviewResult? assignments = null;
             if (settings.Roles || settings.Teams)

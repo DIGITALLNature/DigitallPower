@@ -42,6 +42,12 @@
 - [x] 6.4 Document the options, role marker, assignment visibility and permissions; synchronize the main spec and validate the change.
 - [x] 6.5 Run focused module and CLI tests, solution build and OpenSpec validation.
 
+## 7. Selected-table ownership review
+
+- [x] 7.1 Replace `--table` with comma-separated `--tables`; validate trimmed, empty and invalid entries and test actual CLI parsing.
+- [x] 7.2 Test selected-table ownership as a union across different users and pages, including users observed in multiple tables and users without ownership.
+- [x] 7.3 Update command reference and main specification, then run focused tests and OpenSpec validation.
+
 ## Workflow follow-up
 
 - Keep the change active until its implementation is merged to `main` and included in a published stable release; verify the PR, release and ancestry before a separate archive follow-up.

@@ -90,12 +90,16 @@ target-user existence and licensing.
 ### Ownership is an optional observation
 
 Offer `--owners all` for all discoverable user-owned tables or `--owners selected`
-with one or more `--table` logical names. Without `--owners`, do not query record
-ownership. Reject incompatible or missing table selections before connecting.
+with comma-separated logical names in `--tables`. Replace the previous repeatable
+`--table` option. Trim surrounding whitespace, reject empty or invalid list entries and
+reject incompatible or missing table selections before connecting. Without `--owners`,
+do not query record ownership.
 
 Retrieve table metadata and query `ownerid` for candidate user-owned tables, paging
 through visible records and comparing owner references with selected source user IDs.
-Report users with observed records, the checked scope, and tables that could not be
+Combine observed owners across tables: a user owning a visible record in any selected
+table is observed, including users owning records in multiple tables. Ownership never
+filters the source users. Report users with observed records, the checked scope, and tables that could not be
 checked. An unobserved owner is not proof of no ownership: row-level permissions,
 unsupported tables and query faults can limit coverage. Only expected per-table failures
 may yield a clearly marked incomplete result; authentication, metadata failures,
