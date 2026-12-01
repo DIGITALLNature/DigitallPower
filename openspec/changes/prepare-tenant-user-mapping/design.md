@@ -105,6 +105,21 @@ to the source connection and avoid exact-count claims.
 The all-table scan can be expensive. An aggregate-only approach risks server aggregation
 limits and incomplete results; page through records instead and let users select tables.
 
+### Optional workbook security and business-unit review
+
+Offer independent workbook-only options `--roles`, `--teams`, and `--business-unit`.
+Query only requested information, except that role review also needs team membership to
+find team-assigned roles. Page all assignment queries and surface query failures rather
+than displaying them as empty assignments. Results reflect the connection's visibility
+and do not establish effective permissions.
+
+The roles column lists distinct role names assigned directly or through any team, including
+the default business-unit team. Mark a role with `*` only when it is assigned through a
+team and not directly; a direct assignment takes precedence over a team assignment.
+The teams column lists team names excluding teams marked as default business-unit teams.
+The optional business-unit column displays the user's source business-unit name. Review
+columns never affect source selection or the final two-column CSV.
+
 ## Risks / Trade-offs
 
 - **[Stale source or formula data]** -> Display the source-state limitation and require

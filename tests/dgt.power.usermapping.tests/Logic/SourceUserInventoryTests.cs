@@ -63,6 +63,21 @@ public class SourceUserInventoryTests
             .Contains("directory state is unknown");
     }
 
+    [Test]
+    public async Task ReadAsync_RequestedBusinessUnit_RequiresAndDisplaysName()
+    {
+        var user = User("first@example.com");
+        user["businessunitid"] = new EntityReference("businessunit", Guid.NewGuid()) { Name = "North" };
+        var service = new FakeOrganizationServiceAsync();
+        service.AddRequests(new PagingExecutor([user]));
+        var result = await new SourceUserInventory(service).ReadAsync(includeBusinessUnit: true);
+        await Assert.That(result.Users.Single().BusinessUnit).IsEqualTo("North");
+
+        user["businessunitid"] = new EntityReference("businessunit", Guid.NewGuid());
+        await Assert.That(async () => await new SourceUserInventory(service).ReadAsync(includeBusinessUnit: true))
+            .Throws<MappingFileException>();
+    }
+
     private static Entity User(string source, int? state = 0)
     {
         var user = new Entity("systemuser", Guid.NewGuid())

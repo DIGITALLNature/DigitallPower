@@ -23,6 +23,9 @@ dgtp usermapping init ./draft.xlsx --format xlsx --connection source
 | `--format <Format>` | `csv` (default) or `xlsx`; use the corresponding file extension |
 | `--owners <Scope>` | Optionally review visible ownership in `all` or `selected` tables |
 | `--table <LogicalName>` | Table to review with `--owners selected`; repeat for multiple tables |
+| `--roles` | Add directly and team-assigned security role names to the workbook |
+| `--teams` | Add team names to the workbook, excluding default business-unit teams |
+| `--business-unit` | Add the user's business-unit name to the workbook |
 | `--overwrite` | Allow replacing an existing draft |
 
 The source inventory includes Read-Write users without an application ID when Dataverse records
@@ -52,6 +55,25 @@ the selected tables and only observes records visible to the source connection. 
 reported scope and any tables that could not be fully queried; an unobserved user is **not**
 confirmed to own no records. Observed owners are listed in the console and, for workbook drafts,
 in the `Observed ownership` column. Ownership findings do not add or remove users from the draft.
+
+### Optional assignment and business-unit review
+
+```bash
+dgtp usermapping init ./draft.xlsx --format xlsx --roles --teams --business-unit
+```
+
+These options can be selected independently and require `--format xlsx`. The `Security roles`
+column combines direct and team-assigned role names. A trailing `*` marks a role assigned only
+through teams; a role also assigned directly appears once without the marker. Role assignments
+through default business-unit teams are included, even though those teams are omitted from the
+`Teams` column. The `Business unit` column shows the user's source business unit.
+
+The source connection must be able to read the requested assignments and business-unit names.
+Results reflect its visibility and are not an effective-permissions audit. Failed queries stop
+draft creation; they are not reported as empty assignments. If Dataverse cannot use paging
+cookies and the review reaches its 50,000-row simple-paging limit, the command fails instead of
+claiming a complete result. Review columns do not change which
+users are selected or the final CSV.
 
 ## Export the final mapping
 

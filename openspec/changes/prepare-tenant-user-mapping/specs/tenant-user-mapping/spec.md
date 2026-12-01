@@ -170,6 +170,40 @@ records visible to the connection.
 - **THEN** the user is told the table was not fully checked
 - **AND** its users are not represented as confirmed non-owners
 
+### Requirement: Optional workbook assignment review
+
+Draft preparation SHALL offer independent workbook-only options to display security role
+names, team names and the source business-unit name for each included user. Each option
+SHALL add its corresponding review column only when requested. These observations SHALL
+NOT change user selection or the exported mapping.
+
+#### Scenario: Roles from direct and team assignments
+- **WHEN** security role review is requested
+- **THEN** the workbook lists each distinct role name assigned directly or through a team
+- **AND** a role assigned only through teams is marked with `*`
+- **AND** a role assigned both directly and through teams is listed once without `*`
+
+#### Scenario: Default business-unit team
+- **WHEN** team review is requested
+- **THEN** the workbook lists the user's teams except default business-unit teams
+- **AND** role review still includes roles assigned through those teams
+
+#### Scenario: Optional business unit
+- **WHEN** business-unit review is requested
+- **THEN** the workbook displays each user's source business-unit name
+
+#### Scenario: Failed assignment query
+- **WHEN** a requested assignment query fails
+- **THEN** draft preparation reports the failure and does not present it as an empty assignment
+
+#### Scenario: Complete paged assignments
+- **WHEN** requested roles or team memberships span multiple Dataverse pages
+- **THEN** the workbook includes visible assignments from every page
+
+#### Scenario: Review options with CSV
+- **WHEN** workbook-only review options are requested for a CSV draft
+- **THEN** preparation rejects the options before connecting
+
 ### Requirement: No destination or migration operations
 
 Draft creation SHALL use only the source connection. Export SHALL be offline and SHALL NOT

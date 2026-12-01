@@ -102,6 +102,46 @@ public class UserMappingCommandTests
     }
 
     [Test]
+    public async Task WorkbookWorkflow_WithAssignmentReview_PreservesTwoColumnExport()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var connection = Mock.Of<IDataverseConnection>();
+            using var console = new TestConsole();
+            var draft = Path.Combine(directory.FullName, "draft.xlsx");
+            var output = Path.Combine(directory.FullName, "usermapping.csv");
+            var init = new CommandTestContextBuilder<UserMappingInitCommand, UserMappingInitSettings>()
+                .WithServiceCollection(new TestServiceCollection().AddSingleton(connection.Object))
+                .WithAnsiConsole(console).WithFakeMessageExecutor(new ReviewExecutor())
+                .WithCustomConfiguration(service => connection.GetServiceAsync().Returns(() => service))
+                .Build();
+            await Assert.That(init.Execute(new UserMappingInitSettings
+                { Output = draft, Format = "xlsx", Roles = true, Teams = true, BusinessUnit = true })).IsTrue();
+            using (var document = SpreadsheetDocument.Open(draft, true))
+            {
+                var rows = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                    .GetFirstChild<SheetData>()!.Elements<Row>().ToArray();
+                await Assert.That(rows[1].Elements<Cell>().Single(cell => cell.CellReference == "F2").InlineString!.InnerText)
+                    .IsEqualTo("Direct, Shared, Team role *");
+                await Assert.That(rows[1].Elements<Cell>().Single(cell => cell.CellReference == "G2").InlineString!.InnerText)
+                    .IsEqualTo("Sales");
+                await Assert.That(rows[1].Elements<Cell>().Single(cell => cell.CellReference == "H2").InlineString!.InnerText)
+                    .IsEqualTo("North");
+                ReplaceCell(rows[1], "B2", "target@example.com");
+            }
+
+            await Assert.That(ExportContext(console).Execute(new UserMappingExportSettings { Input = draft, Output = output })).IsTrue();
+            await Assert.That(await File.ReadAllTextAsync(output)).IsEqualTo(
+                "Source,Destination\r\nsource@example.com,target@example.com\r\n");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
     public async Task Init_ExistingDraft_RequiresOverwriteBeforeAuthenticating()
     {
         var directory = Directory.CreateTempSubdirectory();
@@ -238,5 +278,50 @@ public class UserMappingCommandTests
                 [nameof(RetrieveMultipleResponse.EntityCollection)] = new EntityCollection(users)
             };
         }
+    }
+
+    private sealed class ReviewExecutor : IOrganizationRequestFake
+    {
+        private readonly Guid _userId = Guid.NewGuid();
+        public Type ForType => typeof(RetrieveMultipleRequest);
+
+        public OrganizationResponse Execute(OrganizationRequest organizationRequest, FakeOrganizationService fakeOrganizationService)
+        {
+            var query = (QueryExpression)((RetrieveMultipleRequest)organizationRequest).Query;
+            Entity[] rows;
+            if (query.LinkEntities.Count == 0)
+            {
+                rows = [new Entity("systemuser", _userId)
+                {
+                    ["fullname"] = "Source", ["windowsliveid"] = "source@example.com",
+                    ["accessmode"] = new OptionSetValue(0), ["azurestate"] = new OptionSetValue(0),
+                    ["businessunitid"] = new EntityReference("businessunit", Guid.NewGuid()) { Name = "North" }
+                }];
+            }
+            else if (query.LinkEntities.Single().LinkToEntityName == "systemuserroles")
+            {
+                rows = [Role("Direct"), Role("Shared")];
+            }
+            else if (query.LinkEntities.Single().LinkEntities.Single().LinkEntities.Count == 0)
+            {
+                rows = [Team("Default", true), Team("Sales", false)];
+            }
+            else
+            {
+                rows = [Role("Shared"), Role("Team role")];
+            }
+            return new RetrieveMultipleResponse { [nameof(RetrieveMultipleResponse.EntityCollection)] = new EntityCollection(rows) };
+        }
+
+        private Entity Role(string name) => new("systemuser", _userId)
+        {
+            ["role.name"] = new AliasedValue("role", "name", name)
+        };
+
+        private Entity Team(string name, bool isDefault) => new("systemuser", _userId)
+        {
+            ["team.name"] = new AliasedValue("team", "name", name),
+            ["team.isdefault"] = new AliasedValue("team", "isdefault", isDefault)
+        };
     }
 }

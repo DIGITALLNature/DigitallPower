@@ -23,6 +23,10 @@ and convert into Microsoft's required CSV without losing sight of historical use
   suitable tables. Report restricted or incomplete ownership checks rather than implying
   full coverage. Ownership does not automatically exclude or migrate a user. Display
   CSV review information in the console rather than producing a separate report.
+- Optionally add workbook review columns for security roles, team memberships excluding
+  the automatic business-unit team, and the user's business unit. Include roles assigned
+  directly or through teams, marking team-only roles and preferring direct assignment when
+  both exist. These observations do not change user selection or the exported CSV.
 - Validate a completed CSV draft or workbook and produce Microsoft's `usermapping.csv`
   with only the `Source,Destination` columns. Preserve a clear review path for missing
   values and invalid or duplicate entries.
@@ -52,6 +56,8 @@ None.
   command reference documentation, and focused tests.
 - Ownership analysis may require broad Dataverse read permissions and can be costly on
   large environments; its scope and incomplete-result reporting need design.
+- Optional security and team reviews require access to the relevant source Dataverse
+  assignments and only reflect what that connection can see.
 - Workbook support may require dependencies. Destination account existence, licenses,
   migration outcomes for unmapped users, and historical ownership cannot be verified
   through the source connection alone.

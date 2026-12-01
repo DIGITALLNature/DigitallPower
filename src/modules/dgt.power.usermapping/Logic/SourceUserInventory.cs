@@ -11,13 +11,17 @@ namespace dgt.power.usermapping.Logic;
 public sealed class SourceUserInventory(IOrganizationServiceAsync2 service)
 {
     public async Task<(IReadOnlyList<SourceUser> Users, IReadOnlyList<ExcludedSourceUser> Excluded)> ReadAsync(
-        CancellationToken cancellationToken = default)
+        bool includeBusinessUnit = false, CancellationToken cancellationToken = default)
     {
         var query = new QueryExpression("systemuser")
         {
             ColumnSet = new ColumnSet("systemuserid", "fullname", "windowsliveid", "accessmode",
                 "applicationid", "azurestate", "isdisabled")
         };
+        if (includeBusinessUnit)
+        {
+            query.ColumnSet.AddColumn("businessunitid");
+        }
         query.Criteria.AddCondition("accessmode", ConditionOperator.Equal, 0);
         query.Criteria.AddCondition("applicationid", ConditionOperator.Null);
 
@@ -58,7 +62,14 @@ public sealed class SourceUserInventory(IOrganizationServiceAsync2 service)
                 continue;
             }
 
-            users.Add(new SourceUser(entity.Id, name, source!, entity.GetAttributeValue<bool?>("isdisabled")));
+            var businessUnit = includeBusinessUnit
+                ? entity.GetAttributeValue<EntityReference>("businessunitid")?.Name
+                : null;
+            if (includeBusinessUnit && string.IsNullOrWhiteSpace(businessUnit))
+            {
+                throw new MappingFileException($"Business unit name is unavailable for user {entity.Id}.");
+            }
+            users.Add(new SourceUser(entity.Id, name, source!, entity.GetAttributeValue<bool?>("isdisabled"), businessUnit));
         }
 
         return (users, excluded);
