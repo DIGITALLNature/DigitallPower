@@ -77,6 +77,7 @@ public class CommandTreeTests
     [Arguments("plugin")]
     [Arguments("process")]
     [Arguments("teamtemplates")]
+    [Arguments("usermapping")]
     [Arguments("duplicaterules")]
     [Arguments("documenttemplates")]
     [Arguments("telemetry")]
@@ -90,6 +91,19 @@ public class CommandTreeTests
         var result = tester.Run(path, "--help");
 
         await Assert.That(result.ExitCode).IsEqualTo(0);
+    }
+
+    [Test]
+    [Arguments("init", "--format")]
+    [Arguments("export", "<Input>")]
+    public async Task UserMappingCommand_HelpShowsOptions(string verb, string expected)
+    {
+        var tester = new CommandAppTester();
+        tester.Configure(CommandTree.Register);
+        var result = tester.Run("usermapping", verb, "--help");
+        await Assert.That(result.ExitCode).IsEqualTo(0);
+        await Assert.That(result.Output).Contains(expected);
+        await Assert.That(result.Output).Contains("--overwrite");
     }
 
     [Test]

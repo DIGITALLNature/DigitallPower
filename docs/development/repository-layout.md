@@ -17,6 +17,7 @@ DigitallPower/
 │       ├── dgt.power.plugin/          # `plugin` commands
 │       ├── dgt.power.solution/        # `solution` commands (e.g. `solution lint`)
 │       ├── dgt.power.telemetry/       # `telemetry` commands (status, enable, disable)
+│       ├── dgt.power.usermapping/     # Tenant migration user-mapping commands
 │       └── dgt.power.webresource/     # `webresource push` command
 ├── tests/                        # Unit and integration tests (one project per module)
 ├── schemas/                      # JSON schemas for configuration files

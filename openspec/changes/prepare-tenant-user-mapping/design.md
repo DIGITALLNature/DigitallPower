@@ -56,7 +56,7 @@ unwanted CSV rows explicitly.
 
 The generated `.xlsx` has a named mapping sheet with stable headers `Source`,
 `Destination`, and `Ignore`, plus review columns for name, disabled state and optional
-ownership. Default `Ignore` is false. Use an explicit yes/no decision rather than
+ownership. Default `Ignore` is false, and an empty cell includes the row. Use an explicit yes/no decision rather than
 worksheet visibility or filtering to determine exclusions. Keep customer-added columns
 and other sheets outside the export contract; identify the mapping sheet and columns by
 name, not position. Read `.xlsx` and `.xlsm` as data without modifying the input or
@@ -77,6 +77,8 @@ and two fields per record, required source and destination identifiers, duplicat
 or destination identifiers, and workbook row decisions. Explicitly ignored workbook
 rows are listed and omitted; blank non-ignored destinations are errors. A removed CSV
 row cannot be detected without the original inventory; do not claim completeness.
+Treat identifiers as syntactically valid when they have exactly one `@`, non-empty parts,
+and no whitespace or control characters; this does not verify directory accounts.
 
 Write UTF-8 output with exactly the Microsoft header and two comma-separated fields.
 Use temporary output in the destination directory and publish only after validation and

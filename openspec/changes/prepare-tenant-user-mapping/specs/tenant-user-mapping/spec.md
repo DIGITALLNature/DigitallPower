@@ -76,7 +76,8 @@ editing workflow.
 
 Export SHALL omit rows explicitly marked `Ignore` from the generated mapping and report
 the omitted users. Ignoring a row SHALL NOT delete or alter any Dataverse user or record.
-CSV draft rows are excluded by removing them from the edited draft.
+An empty `Ignore` cell SHALL include the row. CSV draft rows are excluded by removing
+them from the edited draft.
 
 #### Scenario: Former employee is ignored
 - **WHEN** a customer marks a workbook row as ignored
@@ -106,7 +107,8 @@ formula results in exported fields. Guidance SHALL warn that cached values can b
 Export SHALL validate all included mapping rows before writing the final file. It SHALL
 fail with actionable diagnostics for missing source or destination values, invalid
 identifiers, duplicate mappings, or malformed input. It SHALL NOT publish a partial final
-CSV when validation fails.
+CSV when validation fails. A syntactically valid identifier SHALL have exactly one `@`,
+non-empty parts on both sides, and no whitespace or control characters.
 
 #### Scenario: Missing destination
 - **WHEN** a non-ignored row has no destination value

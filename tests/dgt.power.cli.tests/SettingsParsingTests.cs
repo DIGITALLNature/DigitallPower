@@ -15,6 +15,7 @@ using dgt.power.process.Commands;
 using dgt.power.solution.Base;
 using dgt.power.telemetry.Base;
 using dgt.power.teamtemplates.Commands;
+using dgt.power.usermapping.Commands;
 using dgt.power.webresource.Commands;
 using Spectre.Console.Cli.Testing;
 using Spectre.Console.Cli;
@@ -35,6 +36,38 @@ namespace dgt.power.cli.tests;
 /// </summary>
 public class SettingsParsingTests
 {
+    [Test]
+    public async Task UserMappingInitSettings_ParsesOptionsAndDefaults()
+    {
+        var result = Parse<UserMappingInitSettings>("draft.xlsx", "--format", "xlsx", "--owners", "selected",
+            "--table", "account", "--table", "contact", "--overwrite", "--connection", "source");
+        var settings = (UserMappingInitSettings)result.Settings!;
+        await Assert.That(result.ExitCode).IsEqualTo(0);
+        await Assert.That(settings.Output).IsEqualTo("draft.xlsx");
+        await Assert.That(settings.Format).IsEqualTo("xlsx");
+        await Assert.That(settings.Owners).IsEqualTo("selected");
+        await Assert.That(settings.Tables!).IsEquivalentTo(["account", "contact"]);
+        await Assert.That(settings.Overwrite).IsTrue();
+        await Assert.That(settings.Connection).IsEqualTo("source");
+        var defaults = (UserMappingInitSettings)Parse<UserMappingInitSettings>("draft.csv").Settings!;
+        await Assert.That(defaults.Format).IsEqualTo("csv");
+        await Assert.That(defaults.Owners).IsNull();
+        await Assert.That(defaults.Overwrite).IsFalse();
+    }
+
+    [Test]
+    public async Task UserMappingExportSettings_ParsesOptionsAndDefaults()
+    {
+        var result = Parse<UserMappingExportSettings>("draft.xlsm", "out/usermapping.csv", "--overwrite");
+        var settings = (UserMappingExportSettings)result.Settings!;
+        await Assert.That(result.ExitCode).IsEqualTo(0);
+        await Assert.That(settings.Input).IsEqualTo("draft.xlsm");
+        await Assert.That(settings.Output).IsEqualTo("out/usermapping.csv");
+        await Assert.That(settings.Overwrite).IsTrue();
+        var defaults = (UserMappingExportSettings)Parse<UserMappingExportSettings>("draft.csv", "usermapping.csv").Settings!;
+        await Assert.That(defaults.Overwrite).IsFalse();
+    }
+
     [Test]
     public async Task ImportDocumentTemplatesSettings_ParsesOptions()
     {

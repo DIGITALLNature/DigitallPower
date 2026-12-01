@@ -16,6 +16,7 @@ using dgt.power.Telemetry;
 using dgt.power.telemetry.Base;
 using dgt.power.telemetry.Commands;
 using dgt.power.teamtemplates.Commands;
+using dgt.power.usermapping.Commands;
 using dgt.power.webresource.Base;
 using dgt.power.webresource.Commands;
 using Spectre.Console.Cli;
@@ -52,6 +53,18 @@ internal static class CommandTree
             teamtemplates.AddCommand<TeamTemplateExportCommand>("export")
                 .WithDescription("Exports team templates to a versioned file")
                 .WithExample("teamtemplates", "export", "./teamtemplates.json", "--overwrite");
+        });
+
+        config.AddBranch("usermapping", mapping =>
+        {
+            mapping.SetDescription("Prepares user mappings for tenant-to-tenant environment migration");
+            mapping.AddCommand<UserMappingInitCommand>("init")
+                .WithDescription("Creates a user-mapping draft from the source environment")
+                .WithExample("usermapping", "init", "./draft.csv")
+                .WithExample("usermapping", "init", "./draft.xlsx", "--format", "xlsx", "--owners", "selected", "--table", "account");
+            mapping.AddCommand<UserMappingExportCommand>("export")
+                .WithDescription("Validates an edited draft and exports Microsoft's usermapping.csv")
+                .WithExample("usermapping", "export", "./draft.xlsx", "./usermapping.csv");
         });
 
         config.AddBranch("documenttemplates", templates =>
