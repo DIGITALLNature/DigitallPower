@@ -11,6 +11,134 @@ namespace dgt.power.usermapping.tests.Logic;
 public class MappingWorkbookTests
 {
     [Test]
+    [Arguments(true, 0, "Owner, Group")]
+    [Arguments(true, 1, "Owner, Group (1 additional access team)")]
+    [Arguments(true, 2, "Owner, Group (2 additional access teams)")]
+    [Arguments(false, 2, "(2 additional access teams)")]
+    public async Task Draft_TeamReview_ShowsNamesAndAccessTeamCount(bool hasNamedTeams, int count, string expected)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var user = new SourceUser(Guid.NewGuid(), "Example", "user@example.com", false);
+            var assignments = new AssignmentReviewResult(null,
+                new Dictionary<Guid, TeamReview> { [user.Id] = new(hasNamedTeams ? ["Owner", "Group"] : [], count) });
+            var path = Path.Combine(directory.FullName, "draft.xlsx");
+
+            await MappingWorkbook.WriteDraftAsync(path, [user], false, assignments: assignments);
+
+            using var document = SpreadsheetDocument.Open(path, false);
+            var cell = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                .Descendants<Cell>().Single(item => item.CellReference == "F2");
+            await Assert.That(cell.InlineString!.InnerText).IsEqualTo(expected);
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
+    [Arguments(32767)]
+    [Arguments(32768)]
+    public async Task Draft_WithManyTeams_DoesNotExceedExcelCellLimit(int length)
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var user = new SourceUser(Guid.NewGuid(), "Example", "user@example.com", false);
+            var teams = Enumerable.Range(0, 327)
+                .Select(index => $"Team{index:0000}".PadRight(98, 'x')).ToList();
+            teams.Add(new string('y', length - string.Join(", ", teams).Length - 2));
+            await Assert.That(string.Join(", ", teams).Length).IsEqualTo(length);
+            var assignments = new AssignmentReviewResult(null,
+                new Dictionary<Guid, TeamReview> { [user.Id] = new(teams, 0) });
+            var path = Path.Combine(directory.FullName, "draft.xlsx");
+
+            await MappingWorkbook.WriteDraftAsync(path, [user], false, assignments: assignments);
+
+            using var document = SpreadsheetDocument.Open(path, false);
+            var cell = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                .Descendants<Cell>().Single(item => item.CellReference == "F2");
+            var value = string.Join(", ", teams);
+            var expected = length > 32767 ? value[..32764] + "..." : value;
+            await Assert.That(cell.InlineString!.InnerText).IsEqualTo(expected);
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
+    public async Task Draft_ReviewCellEndingInsideSurrogatePair_PreservesUnicode()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var user = new SourceUser(Guid.NewGuid(), "Example", "user@example.com", false);
+            var role = new string('x', 32763) + "\U0001F600" + "yyy";
+            var assignments = new AssignmentReviewResult(
+                new Dictionary<Guid, IReadOnlyList<string>> { [user.Id] = [role] }, null);
+            var path = Path.Combine(directory.FullName, "draft.xlsx");
+
+            await MappingWorkbook.WriteDraftAsync(path, [user], false, assignments: assignments);
+
+            using var document = SpreadsheetDocument.Open(path, false);
+            var cell = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                .Descendants<Cell>().Single(item => item.CellReference == "F2");
+            await Assert.That(cell.InlineString!.InnerText).IsEqualTo(new string('x', 32763) + "...");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
+    public async Task Draft_SourceExceedingCellLimit_FailsWithoutReplacingFile()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var user = new SourceUser(Guid.NewGuid(), "Example", new string('x', 32768), false);
+            var path = Path.Combine(directory.FullName, "draft.xlsx");
+            await File.WriteAllTextAsync(path, "original");
+
+            await Assert.That(async () => await MappingWorkbook.WriteDraftAsync(path, [user], true))
+                .Throws<MappingFileException>().WithMessageContaining("Source");
+            await Assert.That(await File.ReadAllTextAsync(path)).IsEqualTo("original");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
+    public async Task Draft_SourceAtCellLimit_IsPreserved()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var source = new string('x', 32767);
+            var user = new SourceUser(Guid.NewGuid(), "Example", source, false);
+            var path = Path.Combine(directory.FullName, "draft.xlsx");
+
+            await MappingWorkbook.WriteDraftAsync(path, [user], false);
+
+            using var document = SpreadsheetDocument.Open(path, false);
+            var cell = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                .Descendants<Cell>().Single(item => item.CellReference == "A2");
+            await Assert.That(cell.InlineString!.InnerText).IsEqualTo(source);
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
     public async Task Draft_ExtraSheetAndColumn_HiddenAndIgnoredRowsAreHandled()
     {
         var directory = Directory.CreateTempSubdirectory();

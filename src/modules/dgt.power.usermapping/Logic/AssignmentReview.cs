@@ -22,6 +22,7 @@ public sealed class AssignmentReview(IOrganizationServiceAsync2 service)
         var direct = new Dictionary<Guid, HashSet<string>>();
         var inherited = new Dictionary<Guid, HashSet<string>>();
         var memberships = new Dictionary<Guid, HashSet<string>>();
+        var accessTeams = new Dictionary<Guid, HashSet<Guid>>();
 
         foreach (var batch in users.Select(user => user.Id).Distinct().Chunk(200))
         {
@@ -43,16 +44,34 @@ public sealed class AssignmentReview(IOrganizationServiceAsync2 service)
                 var intersection = query.AddLink("teammembership", "systemuserid", "systemuserid");
                 var team = intersection.AddLink("team", "teamid", "teamid");
                 team.EntityAlias = "team";
-                team.Columns = new ColumnSet("name", "isdefault");
+                team.Columns = new ColumnSet("teamid", "name", "isdefault", "teamtype");
                 OrderByLinkedId(query, "team", "teamid");
                 var rows = await RetrieveAssignmentsAsync(query, cancellationToken);
                 foreach (var row in rows)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     var isDefault = GetAliased<bool>(row, "team.isdefault");
-                    if (!isDefault)
+                    if (isDefault)
+                    {
+                        continue;
+                    }
+                    var type = GetAliased<OptionSetValue>(row, "team.teamtype").Value;
+                    if (type == 1)
+                    {
+                        if (!accessTeams.TryGetValue(row.Id, out var teamIds))
+                        {
+                            teamIds = [];
+                            accessTeams.Add(row.Id, teamIds);
+                        }
+                        teamIds.Add(GetAliased<Guid>(row, "team.teamid"));
+                    }
+                    else if (type is 0 or 2 or 3)
                     {
                         AddName(memberships, row.Id, GetAliased<string>(row, "team.name"));
+                    }
+                    else
+                    {
+                        throw new MappingFileException($"A requested assignment has an unknown team type: {type}.");
                     }
                 }
             }
@@ -85,8 +104,10 @@ public sealed class AssignmentReview(IOrganizationServiceAsync2 service)
             })
             : null;
         var resultTeams = teams
-            ? users.ToDictionary(user => user.Id, user => (IReadOnlyList<string>)(memberships.TryGetValue(user.Id, out var names)
-                ? names.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray() : []))
+            ? users.ToDictionary(user => user.Id, user => new TeamReview(
+                memberships.TryGetValue(user.Id, out var names)
+                    ? names.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray() : [],
+                accessTeams.TryGetValue(user.Id, out var teamIds) ? teamIds.Count : 0))
             : null;
         return new AssignmentReviewResult(resultRoles, resultTeams);
     }

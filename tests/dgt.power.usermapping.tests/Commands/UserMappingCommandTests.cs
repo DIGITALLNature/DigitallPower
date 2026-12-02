@@ -126,7 +126,7 @@ public class UserMappingCommandTests
                 await Assert.That(rows[1].Elements<Cell>().Single(cell => cell.CellReference == "F2").InlineString!.InnerText)
                     .IsEqualTo("Direct, Shared, Team role *");
                 await Assert.That(rows[1].Elements<Cell>().Single(cell => cell.CellReference == "G2").InlineString!.InnerText)
-                    .IsEqualTo("Sales");
+                    .IsEqualTo("Sales (1 additional access team)");
                 await Assert.That(rows[1].Elements<Cell>().Single(cell => cell.CellReference == "H2").InlineString!.InnerText)
                     .IsEqualTo("North");
                 ReplaceCell(rows[1], "B2", "target@example.com");
@@ -414,7 +414,7 @@ public class UserMappingCommandTests
             }
             else if (query.LinkEntities.Single().LinkEntities.Single().LinkEntities.Count == 0)
             {
-                rows = [Team("Default", true), Team("Sales", false)];
+                rows = [Team("Default", true, 0), Team("Sales", false, 0), Team("Access", false, 1)];
             }
             else
             {
@@ -428,10 +428,12 @@ public class UserMappingCommandTests
             ["role.name"] = new AliasedValue("role", "name", name)
         };
 
-        private Entity Team(string name, bool isDefault) => new("systemuser", _userId)
+        private Entity Team(string name, bool isDefault, int type) => new("systemuser", _userId)
         {
             ["team.name"] = new AliasedValue("team", "name", name),
-            ["team.isdefault"] = new AliasedValue("team", "isdefault", isDefault)
+            ["team.isdefault"] = new AliasedValue("team", "isdefault", isDefault),
+            ["team.teamtype"] = new AliasedValue("team", "teamtype", new OptionSetValue(type)),
+            ["team.teamid"] = new AliasedValue("team", "teamid", Guid.NewGuid())
         };
     }
 }

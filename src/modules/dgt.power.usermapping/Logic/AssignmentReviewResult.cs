@@ -5,4 +5,4 @@ namespace dgt.power.usermapping.Logic;
 
 public sealed record AssignmentReviewResult(
     IReadOnlyDictionary<Guid, IReadOnlyList<string>>? Roles,
-    IReadOnlyDictionary<Guid, IReadOnlyList<string>>? Teams);
+    IReadOnlyDictionary<Guid, TeamReview>? Teams);
