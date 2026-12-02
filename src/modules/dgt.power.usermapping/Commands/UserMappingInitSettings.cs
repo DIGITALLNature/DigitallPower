@@ -32,7 +32,7 @@ public sealed class UserMappingInitSettings : BaseProgramSettings
     public bool Roles { get; init; }
 
     [CommandOption("--teams")]
-    [Description("Include team memberships except default business-unit teams in the workbook.")]
+    [Description("List owner and group teams and count access teams in the workbook, excluding default business-unit teams.")]
     public bool Teams { get; init; }
 
     [CommandOption("--business-unit")]

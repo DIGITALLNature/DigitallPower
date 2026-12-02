@@ -24,7 +24,7 @@ dgtp usermapping init ./draft.xlsx --format xlsx --connection source
 | `--owners <Scope>` | Optionally review visible ownership in `all` or `selected` tables |
 | `--tables <LogicalNames>` | Comma-separated logical table names to review with `--owners selected` |
 | `--roles` | Add directly and team-assigned security role names to the workbook |
-| `--teams` | Add team names to the workbook, excluding default business-unit teams |
+| `--teams` | List owner and group team names and count access teams, excluding default business-unit teams |
 | `--business-unit` | Add the user's business-unit name to the workbook |
 | `--overwrite` | Allow replacing an existing draft |
 
@@ -69,7 +69,15 @@ These options can be selected independently and require `--format xlsx`. The `Se
 column combines direct and team-assigned role names. A trailing `*` marks a role assigned only
 through teams; a role also assigned directly appears once without the marker. Role assignments
 through default business-unit teams are included, even though those teams are omitted from the
-`Teams` column. The `Business unit` column shows the user's source business unit.
+`Teams` column. The `Teams` column lists owner, security group and office group teams by name,
+followed by the number of additional access teams, for example
+`Sales, Support (232 additional access teams)`. Access team names are not listed. The
+`Business unit` column shows the user's source business unit.
+
+Excel cells hold at most 32,767 UTF-16 code units. Longer review values are shortened and
+end in `...`; their complete contents are not available in the workbook. Check the source
+environment if you need the full list. A source identifier is never shortened: if it exceeds
+the cell limit, draft creation fails instead.
 
 The source connection must be able to read the requested assignments and business-unit names.
 Results reflect its visibility and are not an effective-permissions audit. Failed queries stop

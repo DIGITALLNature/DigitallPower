@@ -82,7 +82,15 @@ public static class MappingWorkbook
                 }
                 if (assignments?.Teams is not null)
                 {
-                    values.Add(string.Join(", ", assignments.Teams[user.Id]));
+                    var teams = assignments.Teams[user.Id];
+                    var names = string.Join(", ", teams.Names);
+                    var count = teams.AccessTeamCount switch
+                    {
+                        0 => "",
+                        1 => "(1 additional access team)",
+                        _ => $"({teams.AccessTeamCount} additional access teams)"
+                    };
+                    values.Add(names.Length > 0 && count.Length > 0 ? $"{names} {count}" : names + count);
                 }
                 if (businessUnit)
                 {
@@ -196,16 +204,31 @@ public static class MappingWorkbook
 
     private static Row CreateRow(uint number, List<string> values)
     {
+        const int maxCellLength = 32767;
         var row = new Row { RowIndex = number };
         for (var index = 0; index < values.Count; index++)
         {
+            var value = values[index];
+            if (value.Length > maxCellLength)
+            {
+                if (index == 0)
+                {
+                    throw new MappingFileException($"Row {number}: Source exceeds Excel's {maxCellLength}-character cell limit.");
+                }
+                var length = maxCellLength - 3;
+                if (char.IsHighSurrogate(value[length - 1]) && char.IsLowSurrogate(value[length]))
+                {
+                    length--;
+                }
+                value = string.Concat(value.AsSpan(0, length), "...");
+            }
             row.AppendChild(new Cell
             {
                 CellReference = $"{(char)('A' + index)}{number}",
                 DataType = CellValues.InlineString,
                 InlineString = new InlineString(new List<OpenXmlElement>
                 {
-                    new Text(values[index]) { Space = SpaceProcessingModeValues.Preserve }
+                    new Text(value) { Space = SpaceProcessingModeValues.Preserve }
                 })
             });
         }

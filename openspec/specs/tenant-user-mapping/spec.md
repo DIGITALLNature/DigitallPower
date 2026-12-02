@@ -74,6 +74,15 @@ editing workflow.
 - **THEN** the workbook includes active and disabled selected users with their source identity and review status
 - **AND** destination and ignore decisions can be edited without deleting source rows
 
+#### Scenario: Review cell exceeds Excel's limit
+- **WHEN** a generated review cell exceeds 32,767 UTF-16 code units
+- **THEN** its value is shortened to at most 32,764 UTF-16 code units followed by `...`
+- **AND** truncation does not split a Unicode surrogate pair
+
+#### Scenario: Source identifier exceeds Excel's limit
+- **WHEN** a source identifier exceeds 32,767 UTF-16 code units
+- **THEN** draft creation fails with a diagnostic instead of truncating the identifier
+
 ### Requirement: Explicitly ignored workbook rows remain auditable
 
 Export SHALL omit rows explicitly marked `Ignore` from the generated mapping and report
@@ -199,8 +208,13 @@ NOT change user selection or the exported mapping.
 
 #### Scenario: Default business-unit team
 - **WHEN** team review is requested
-- **THEN** the workbook lists the user's teams except default business-unit teams
+- **THEN** the workbook lists the user's owner and group teams except default business-unit teams
+- **AND** shows the number of distinct access teams without listing their names
 - **AND** role review still includes roles assigned through those teams
+
+#### Scenario: Unknown team type
+- **WHEN** a requested team has a missing or unknown type
+- **THEN** draft preparation fails rather than silently omitting the team
 
 #### Scenario: Optional business unit
 - **WHEN** business-unit review is requested
@@ -212,7 +226,7 @@ NOT change user selection or the exported mapping.
 
 #### Scenario: Complete paged assignments
 - **WHEN** requested roles or team memberships span multiple Dataverse pages
-- **THEN** the workbook includes visible assignments from every page
+- **THEN** the review includes visible assignments from every page, subject to the workbook cell limit
 
 #### Scenario: Review options with CSV
 - **WHEN** workbook-only review options are requested for a CSV draft

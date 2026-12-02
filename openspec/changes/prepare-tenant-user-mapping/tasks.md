@@ -48,6 +48,12 @@
 - [x] 7.2 Test selected-table ownership as a union across different users and pages, including users observed in multiple tables and users without ownership.
 - [x] 7.3 Update command reference and main specification, then run focused tests and OpenSpec validation.
 
+## 8. Bounded workbook assignment review
+
+- [x] 8.1 List non-default owner and group teams and count distinct access teams; test team types, paging, duplicate memberships, role behavior and invalid team types.
+- [x] 8.2 Bound generated workbook review cells with `...`, protect source identifiers and test exact boundaries and Unicode surrogate pairs.
+- [x] 8.3 Update the command reference and main specification; run focused tests and OpenSpec validation.
+
 ## Workflow follow-up
 
 - Keep the change active until its implementation is merged to `main` and included in a published stable release; verify the PR, release and ancestry before a separate archive follow-up.

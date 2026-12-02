@@ -27,7 +27,9 @@ and convert into Microsoft's required CSV without losing sight of historical use
 - Optionally add workbook review columns for security roles, team memberships excluding
   the automatic business-unit team, and the user's business unit. Include roles assigned
   directly or through teams, marking team-only roles and preferring direct assignment when
-  both exist. These observations do not change user selection or the exported CSV.
+  both exist. List owner and group teams by name and summarize access teams by count.
+  Shorten overlong workbook review cells with an ellipsis while protecting source identifiers
+  from truncation. These observations do not change user selection or the exported CSV.
 - Validate a completed CSV draft or workbook and produce Microsoft's `usermapping.csv`
   with only the `Source,Destination` columns. Preserve a clear review path for missing
   values and invalid or duplicate entries.

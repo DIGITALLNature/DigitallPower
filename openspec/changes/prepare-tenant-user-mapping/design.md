@@ -120,9 +120,17 @@ and do not establish effective permissions.
 The roles column lists distinct role names assigned directly or through any team, including
 the default business-unit team. Mark a role with `*` only when it is assigned through a
 team and not directly; a direct assignment takes precedence over a team assignment.
-The teams column lists team names excluding teams marked as default business-unit teams.
+The teams column lists owner, security group and office group team names, excluding default
+business-unit teams, and shows the count of distinct access teams separately. Count access
+teams by ID, not name. Reject missing or unknown team types rather than silently omitting
+memberships. Role review continues to include roles from all team types.
 The optional business-unit column displays the user's source business-unit name. Review
 columns never affect source selection or the final two-column CSV.
+
+Limit generated workbook review cells to 32,767 UTF-16 code units; shorten longer values
+to at most 32,764 code units followed by `...`, without splitting a surrogate pair.
+Do not truncate the source identifier: fail draft creation with a diagnostic if it exceeds
+the cell limit, so an altered identifier cannot enter the exported mapping.
 
 ## Risks / Trade-offs
 
