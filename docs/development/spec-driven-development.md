@@ -11,8 +11,12 @@ locally with pnpm and is run as `pnpm exec openspec`.
 Current requirements live in [`openspec/specs/`](../../openspec/specs/). Durable design rationale lives in
 [`docs/architecture/decisions/](../architecture/decisions/). User-facing documentation lives in
 [`docs/](../README.md); implementation details belong beside their code and tests.
-Run `pnpm run openspec:update` to refresh generated skills in `.agents/skills/`; it restores local
-`pnpm exec` CLI examples and the stable-release archive gate after OpenSpec updates them.
+Run `pnpm exec openspec update` to refresh generated skills in `.agents/skills/`; do not
+post-process the generated files. Treat their `openspec` examples as shorthand for the local
+`pnpm exec openspec` command. Apply and archive instructions can return repository context and
+advisory `operations.*.guidance` from [`openspec/config.yaml`](../../openspec/config.yaml),
+but not every generated fallback loads them. The stable-release archive gate in `AGENTS.md`
+applies to every workflow regardless; these instructions are not an enforcement mechanism.
 
 GitHub Copilot cloud agent support is opt-in through `githubCopilot.cloudAgent` in
 [`openspec/config.yaml`](../../openspec/config.yaml). Its setup workflow installs the locked pnpm

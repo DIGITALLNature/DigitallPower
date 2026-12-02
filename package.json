@@ -1,8 +1,8 @@
 {
   "type": "module",
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@droidsolutions-oss/semantic-release-nuget": "^2.1.2",
     "@droidsolutions-oss/semantic-release-update-file": "^2.0.2",
     "@fission-ai/openspec": "^2.2.0",
@@ -14,18 +14,17 @@
   },
   "scripts": {
     "prepare": "husky",
-    "openspec:update": "pnpm exec openspec update && node scripts/normalize-openspec-commands.mjs",
     "test:tsl-jest": "pnpm --dir tests/dgt.power.codegeneration.tests/Fixtures/TslJest test"
   },
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.13.1",
+      "version": "26.14.0",
       "onFail": "download"
     },
     "packageManager": {
       "name": "pnpm",
-      "version": "12.23.0",
+      "version": "12.25.1",
       "onFail": "error"
     }
   },
