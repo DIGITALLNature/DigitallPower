@@ -1,3 +1,9 @@
+# [3.0.0-beta.28](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.27...v3.0.0-beta.28) (2026-12-02)
+
+### Bug Fixes
+
+* **usermapping:** limit workbook cells and summarize access teams ([#249](https://github.com/DIGITALLNature/DigitallPower/issues/249)) ([17105bc](https://github.com/DIGITALLNature/DigitallPower/commit/17105bc9dc6dd4c65b62bbf81f4bf784e876f7f5))
+
 # [3.0.0-beta.27](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.26...v3.0.0-beta.27) (2026-12-01)
 
 * feat(usermapping)!: accept comma-separated owner tables ([#248](https://github.com/DIGITALLNature/DigitallPower/issues/248)) ([6770521](https://github.com/DIGITALLNature/DigitallPower/commit/677052177b89be48571d3b508c42ed32ab02114a))
