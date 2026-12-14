@@ -3,7 +3,9 @@
 
 using dgt.power.codegeneration.Base;
 using dgt.power.codegeneration.Constants;
+using dgt.power.codegeneration.Generators;
 using dgt.power.codegeneration.Logic;
+using dgt.power.codegeneration.Services.Contracts;
 using dgt.power.codegeneration.tests.Base;
 using dgt.power.dataverse;
 using dgt.power.tests.FakeExecutor;
@@ -88,6 +90,26 @@ public class DotNetGeneratorTests : CodeGenerationTestsBase
         await Assert.That(Directory.Exists(dotNetPath)).IsTrue();
         await Assert.That(Directory.GetFileSystemEntries(dotNetPath)).Count().IsEqualTo(2); // SdkMessageNames.cs, Context.cs
         await Assert.That(File.Exists(existingFilePath)).IsFalse();
+    }
+
+    [Test]
+    public async Task ShouldPreserveExistingOutputWhenMetadataRetrievalFails()
+    {
+        var args = new CodeGenerationVerb { TargetDirectory = ArtifactDirectory };
+        var dotNetPath = GetArtifactPath($"{args.Folder}/{Folders.DotNet}");
+        Directory.CreateDirectory(dotNetPath);
+        var existingFilePath = Path.Combine(dotNetPath, "Existing.cs");
+        await File.WriteAllTextAsync(existingFilePath, "existing generated output");
+
+        var metadataService = Mock.Of<IMetadataService>();
+        metadataService.RetrieveSdkMessageNamesAsync(Any<IReadOnlyCollection<string>>(), Any<CancellationToken>())
+            .Throws(new InvalidOperationException("Metadata unavailable"));
+        var generator = new DotNetGenerator(metadataService.Object, TestConsole);
+
+        await Assert.That(() => generator.GenerateAsync(args, new DotNetCodeGenerationConfig()))
+            .Throws<InvalidOperationException>();
+
+        await Assert.That(await File.ReadAllTextAsync(existingFilePath)).IsEqualTo("existing generated output");
     }
 
     [Test]

@@ -44,3 +44,13 @@ The TypeScript target MUST preserve the existing typed-config behavior for entit
 
 - **WHEN** form test helpers are enabled or parameterized request wrapper generation is disabled
 - **THEN** those settings retain their existing effects without introducing a separate generation mode
+
+### Requirement: Failed generation preserves existing output
+
+Generation MUST publish its output only after all configured artifacts have been generated successfully. If metadata retrieval, rendering, or file generation fails before publication, the previously selected output directory MUST remain unchanged.
+
+#### Scenario: Metadata retrieval fails during regeneration
+
+- **WHEN** generation fails after starting to generate a replacement for an existing output directory
+- **THEN** the existing output remains intact
+- **AND** no partial replacement is published

@@ -103,12 +103,16 @@ public class TypeScriptGenerator(IMetadataService metadataService, IAnsiConsole 
     {
         cancellationToken.ThrowIfCancellationRequested();
         var templateOptions = TslTemplateOptionsFactory.Create();
-        PrepareDirectory(args);
-        await GenerateEntitiesAsync(args, config, templateOptions, cancellationToken);
-        await GenerateEntityFormsAsync(args, config, templateOptions, cancellationToken);
-        await GenerateOptionSetsAsync(args, config, templateOptions, cancellationToken);
-        await GenerateSdkMessagesAsync(args, config, templateOptions, cancellationToken);
-        await GenerateCustomApisAsync(args, config, templateOptions, cancellationToken);
+        using var output = new CodeGenerationOutputTransaction(args);
+        output.Prepare();
+        var generationArgs = output.Arguments;
+        PrepareDirectory(generationArgs);
+        await GenerateEntitiesAsync(generationArgs, config, templateOptions, cancellationToken);
+        await GenerateEntityFormsAsync(generationArgs, config, templateOptions, cancellationToken);
+        await GenerateOptionSetsAsync(generationArgs, config, templateOptions, cancellationToken);
+        await GenerateSdkMessagesAsync(generationArgs, config, templateOptions, cancellationToken);
+        await GenerateCustomApisAsync(generationArgs, config, templateOptions, cancellationToken);
+        output.Commit();
         return true;
     }
 
