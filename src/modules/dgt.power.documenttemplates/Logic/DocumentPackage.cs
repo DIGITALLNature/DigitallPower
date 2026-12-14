@@ -5,12 +5,16 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.IO.Compression;
 using System.Xml;
-using System.Xml.Linq;
 
 namespace dgt.power.documenttemplates.Logic;
 
 public static class DocumentPackage
 {
+    private const int MaximumPackageSizeBytes = 64 * 1024 * 1024;
+    private const int MaximumEntryCount = 4096;
+    private const long MaximumExpandedSizeBytes = 128L * 1024 * 1024;
+    private const long MaximumExpandedXmlBytes = 16L * 1024 * 1024;
+
     public static string ResolveFile(string manifestPath, string relativeFile)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(manifestPath);
@@ -74,29 +78,70 @@ public static class DocumentPackage
         return Path.GetFullPath(current);
     }
 
+    internal static async Task<byte[]> ReadFileAsync(string path, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+            81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        ValidatePackageSize(stream.Length);
+
+        var bytes = GC.AllocateUninitializedArray<byte>((int)stream.Length);
+        await stream.ReadExactlyAsync(bytes.AsMemory(), cancellationToken);
+        var trailingByte = new byte[1];
+        if (await stream.ReadAsync(trailingByte.AsMemory(), cancellationToken) != 0)
+            throw new InvalidDataException("Document package changed while being read and exceeds the size limit.");
+        return bytes;
+    }
+
     public static void Validate(byte[] bytes, string documentType)
     {
         ArgumentNullException.ThrowIfNull(bytes);
+        ValidatePackageSize(bytes.LongLength);
         using var stream = new MemoryStream(bytes, false);
         try
         {
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Read, true))
             {
+                if (archive.Entries.Count > MaximumEntryCount)
+                    throw new InvalidDataException($"Document package exceeds the maximum of {MaximumEntryCount} entries.");
+
                 var names = new HashSet<string>(StringComparer.Ordinal);
+                long expandedSize = 0;
+                long expandedXmlSize = 0;
                 foreach (var entry in archive.Entries)
                 {
                     if (!names.Add(entry.FullName))
                         throw new InvalidDataException($"Duplicate package part '{entry.FullName}'.");
-                    if (!entry.FullName.EndsWith(".xml", StringComparison.Ordinal) &&
-                        !entry.FullName.EndsWith(".rels", StringComparison.Ordinal))
+
+                    if (entry.Length > MaximumExpandedSizeBytes - expandedSize)
+                        throw new InvalidDataException(
+                            $"Document package exceeds the maximum expanded size of {MaximumExpandedSizeBytes / 1024 / 1024} MiB.");
+                    expandedSize += entry.Length;
+
+                    var isXml = entry.FullName.EndsWith(".xml", StringComparison.Ordinal)
+                                || entry.FullName.EndsWith(".rels", StringComparison.Ordinal);
+                    if (!isXml)
                         continue;
+
+                    if (entry.Length > MaximumExpandedXmlBytes - expandedXmlSize)
+                        throw new InvalidDataException(
+                            $"Document package exceeds the maximum expanded XML size of {MaximumExpandedXmlBytes / 1024 / 1024} MiB.");
+                    expandedXmlSize += entry.Length;
+
                     using var input = entry.Open();
                     using var reader = XmlReader.Create(input, new XmlReaderSettings
                     {
                         DtdProcessing = DtdProcessing.Prohibit,
                         XmlResolver = null
                     });
-                    _ = XDocument.Load(reader);
+                    var hasRootElement = false;
+                    while (reader.Read())
+                    {
+                        if (reader.NodeType == XmlNodeType.Element && reader.Depth == 0)
+                            hasRootElement = true;
+                    }
+                    if (!hasRootElement)
+                        throw new InvalidDataException($"Package part '{entry.FullName}' has no root element.");
                 }
             }
             stream.Position = 0;
@@ -134,5 +179,12 @@ public static class DocumentPackage
         {
             throw new InvalidDataException($"Invalid {documentType} package.", exception);
         }
+    }
+
+    private static void ValidatePackageSize(long size)
+    {
+        if (size > MaximumPackageSizeBytes)
+            throw new InvalidDataException(
+                $"Document package exceeds the maximum compressed size of {MaximumPackageSizeBytes / 1024 / 1024} MiB.");
     }
 }

@@ -21,7 +21,7 @@ public sealed class DocumentTemplateImportEngine(IDataverseConnection connection
         {
             cancellationToken.ThrowIfCancellationRequested();
             var path = DocumentPackage.ResolveFile(manifestPath, entry.File);
-            var bytes = await File.ReadAllBytesAsync(path, cancellationToken);
+            var bytes = await DocumentPackage.ReadFileAsync(path, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             DocumentPackage.Validate(bytes, entry.DocumentType);
             documents.Add(new LocalDocumentTemplate(entry, bytes));

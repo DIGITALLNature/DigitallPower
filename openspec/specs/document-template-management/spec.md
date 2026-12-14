@@ -47,6 +47,14 @@ Import SHALL resolve each document relative to the manifest directory, including
 - **WHEN** a document is missing, malformed, or of a different package type than declared
 - **THEN** preflight fails without writes
 
+### Requirement: Document package resources are bounded
+
+Import SHALL reject packages larger than 64 MiB compressed, containing more than 4096 entries, expanding beyond 128 MiB total, or containing more than 16 MiB of XML and relationship parts. These limits SHALL be checked during local preflight before connecting to Dataverse or writing data.
+
+#### Scenario: Package exceeds a resource limit
+- **WHEN** a document package exceeds any compressed-size, entry-count, expanded-size, or XML-size limit
+- **THEN** local preflight reports the limit and fails without connecting or writing
+
 ### Requirement: Identity and source IDs have distinct roles
 
 Import SHALL match by `(name, documentType, entity)` with ordinal case-insensitive name comparison and SHALL preserve a matched target ID. New templates SHALL use `sourceId`. Duplicate input keys or IDs, ambiguous target matches, source IDs occupied by a different template, and names with leading or trailing whitespace SHALL fail preflight. Import SHALL NOT delete/recreate templates or infer renames.

@@ -3,6 +3,7 @@
 using dgt.power.documenttemplates.Logic;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using System.IO.Compression;
 
 namespace dgt.power.documenttemplates.tests;
 
@@ -87,6 +88,53 @@ public class DocumentPackageTests
     [Test]
     public async Task Validate_MalformedPackageRejects() =>
         await Assert.That(() => DocumentPackage.Validate([1, 2, 3], "word")).Throws<Exception>();
+
+    [Test]
+    public async Task Validate_RejectsPackageWithTooManyEntries()
+    {
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
+        {
+            for (var index = 0; index < 4097; index++)
+                archive.CreateEntry($"part-{index}.bin");
+        }
+
+        await Assert.That(() => DocumentPackage.Validate(stream.ToArray(), "word"))
+            .Throws<InvalidDataException>();
+    }
+
+    [Test]
+    public async Task Validate_RejectsPackageWithExcessiveExpandedSize()
+    {
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
+        using (var content = archive.CreateEntry("large.bin").Open())
+        {
+            var chunk = new byte[1024 * 1024];
+            for (var index = 0; index < 128; index++)
+                await content.WriteAsync(chunk);
+            await content.WriteAsync(new byte[1]);
+        }
+
+        await Assert.That(() => DocumentPackage.Validate(stream.ToArray(), "word"))
+            .Throws<InvalidDataException>();
+    }
+
+    [Test]
+    public async Task Validate_RejectsPackageWithOversizedExpandedXml()
+    {
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
+        using (var xml = new StreamWriter(archive.CreateEntry("large.xml").Open()))
+        {
+            await xml.WriteAsync("<root>");
+            await xml.WriteAsync(new string(' ', 16 * 1024 * 1024 + 1));
+            await xml.WriteAsync("</root>");
+        }
+
+        await Assert.That(() => DocumentPackage.Validate(stream.ToArray(), "word"))
+            .Throws<InvalidDataException>();
+    }
 
     [Test]
     public async Task Validate_MalformedCustomXmlFailsLocalPackageValidation()

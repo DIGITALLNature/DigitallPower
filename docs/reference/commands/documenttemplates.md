@@ -23,7 +23,9 @@ dgtp documenttemplates import ./templates/documenttemplates.json
 
 The manifest references template files by relative path. All referenced files must exist under
 the manifest's directory. Import validates the full package (manifest, files, target metadata)
-before writing anything.
+before writing anything. Each document is limited to 64 MiB compressed, 128 MiB expanded total,
+16 MiB of expanded XML, and 4096 ZIP entries; exceeding a limit fails local preflight before
+connecting to Dataverse.
 
 ```bash
 # Preview the import plan

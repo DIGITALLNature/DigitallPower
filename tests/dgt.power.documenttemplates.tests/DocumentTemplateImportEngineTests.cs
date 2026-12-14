@@ -64,6 +64,33 @@ public class DocumentTemplateImportEngineTests
     }
 
     [Test]
+    public async Task ImportAsync_OversizedPackageFailsBeforeConnection()
+    {
+        var directory = TemplateTestData.DirectoryPath();
+        try
+        {
+            var entry = TemplateTestData.Entry();
+            var manifestPath = TemplateTestData.WriteManifest(directory, entry);
+            await using (var stream = new FileStream(
+                             Path.Combine(directory, entry.File), FileMode.Open, FileAccess.Write))
+                stream.SetLength(64L * 1024 * 1024 + 1);
+
+            var connections = 0;
+            var (service, state) = TemplateServiceProxy.Create();
+            using var console = new TestConsole();
+            var result = await new DocumentTemplateImportEngine(
+                    TemplateTestData.Connection(service, () => connections++), console)
+                .ImportAsync(manifestPath, false, CancellationToken.None);
+
+            await Assert.That(result).IsFalse();
+            await Assert.That(connections).IsZero();
+            await Assert.That(state.Writes).IsEmpty();
+            await Assert.That(console.Output).Contains("maximum compressed size");
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Test]
     [Arguments(false)]
     [Arguments(true)]
     public async Task ImportAsync_CreateAndRepeatUsesSourceIdAndActivatesWithoutReplacing(bool word)
