@@ -5,12 +5,13 @@
 - **.NET SDK 10.0** (the SDK version is pinned via [`global.json`](../../global.json))
 - **pnpm 12** — install once via `curl -fsSL https://get.pnpm.io/install.sh | sh -`; Node.js 24 is managed automatically via `devEngines` in `package.json` (needed for the TypeScript compile gate in `dgt.power.codegeneration.tests`)
 - Network access to `api.nuget.org` (for restore)
+- Committed `packages.lock.json` files pin NuGet dependencies for each .NET project; CI restores them in locked mode
 
 ## Commands
 
 ```bash
 pnpm install                 # Install JS tooling, TypeScript compiler, and local OpenSpec CLI (also provisions Node.js 24 via devEngines)
-dotnet restore                # Restore dependencies (uses lock files)
+dotnet restore                # Restore dependencies and update project lock files when dependencies change
 dotnet build                  # Build the solution
 dotnet test                   # Run all tests
 dotnet test --treenode-filter "/*/*/Foo"   # Run a subset of tests
