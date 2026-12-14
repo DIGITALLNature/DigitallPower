@@ -42,11 +42,17 @@ public class PackageDeploymentTests
             assemblies);
     }
 
-    private static FakeOrganizationServiceAsync CreateStore()
+    private static FakeOrganizationServiceAsync CreateStore(bool withProviderTable = false)
     {
-        var service = new FakeOrganizationServiceAsync();
-        service.AddDefaultRequests();
-        service.AddRequests(new RetrieveDependenciesForDeleteExecutor());
+        var service = withProviderTable
+            ? ProviderTableFixture.CreateService(additionalRequests: [new RetrieveDependenciesForDeleteExecutor()])
+            : new FakeOrganizationServiceAsync();
+        if (!withProviderTable)
+        {
+            service.AddDefaultRequests();
+            service.AddRequests(new RetrieveDependenciesForDeleteExecutor());
+        }
+
         service.Create(new SdkMessage(Guid.NewGuid()) { Name = "Update" });
         return service;
     }
@@ -74,8 +80,7 @@ public class PackageDeploymentTests
         var desired = Package(Convert.ToBase64String(s_initialPackage),
             Assembly("First", ProviderType(DataProviderOperation.Retrieve)),
             Assembly("Second", ProviderType(DataProviderOperation.RetrieveMultiple)));
-        var store = CreateStore();
-        ProviderTableFixture.Seed(store);
+        var store = CreateStore(withProviderTable: true);
         var service = new PackageUploadService(store, desired);
         var deployment = new PluginDeployment(service);
         var changes = await deployment.PreparePackageAsync(desired, "new");
@@ -103,8 +108,7 @@ public class PackageDeploymentTests
         var desired = Package(Convert.ToBase64String(s_initialPackage),
             Assembly("First", ProviderType(DataProviderOperation.Retrieve)),
             Assembly("Second", ProviderType(DataProviderOperation.Retrieve)));
-        var store = CreateStore();
-        ProviderTableFixture.Seed(store);
+        var store = CreateStore(withProviderTable: true);
         var service = new PackageUploadService(store, desired);
 
         await Assert.That(async () => await new PluginDeployment(service).PreparePackageAsync(desired, "new")).ThrowsExactly<AssemblyException>();
@@ -115,8 +119,7 @@ public class PackageDeploymentTests
     public async Task Apply_PackageProviderWriteFails_RetryReusesUploadAndRegistersProvider()
     {
         var desired = Package(Convert.ToBase64String(s_initialPackage), Assembly("First", ProviderType(DataProviderOperation.Retrieve)));
-        var store = CreateStore();
-        ProviderTableFixture.Seed(store);
+        var store = CreateStore(withProviderTable: true);
         var service = new PackageUploadService(store, desired) { FailProviderWrites = true };
         var deployment = new PluginDeployment(service);
 
@@ -135,8 +138,7 @@ public class PackageDeploymentTests
     public async Task Apply_PackageProviderInterruptedAfterWrite_RetrySkipsCompletedProviderWrite()
     {
         var desired = Package(Convert.ToBase64String(s_initialPackage), Assembly("First", ProviderType(DataProviderOperation.Retrieve)));
-        var store = CreateStore();
-        ProviderTableFixture.Seed(store);
+        var store = CreateStore(withProviderTable: true);
         var service = new PackageUploadService(store, desired);
         var deployment = new PluginDeployment(service);
 

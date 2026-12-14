@@ -12,8 +12,9 @@ public class CustomLiquidFiltersTests
     public async Task UniqueFilter_ShouldStayWithinScopeInsideSingleRenderContext()
     {
         var template = ParseTemplate("{{ \"Token\" | unique: \"scope_a\" }}|{{ \"Token\" | unique: \"scope_a\" }}|{{ \"Token\" | unique: \"scope_b\" }}");
-        var context = new TemplateContext(new TemplateOptions());
-        LiquidTemplateEngine.RegisterCoreFilters(context.Options);
+        var optionsBuilder = new TemplateOptionsBuilder();
+        LiquidTemplateEngine.RegisterCoreFilters(optionsBuilder);
+        var context = new TemplateContext(optionsBuilder.Build());
 
         var output = template.Render(context);
 
@@ -24,8 +25,9 @@ public class CustomLiquidFiltersTests
     public async Task UniqueFilter_ShouldNotLeakBetweenTemplateContexts()
     {
         var template = ParseTemplate("{{ \"Token\" | unique: \"scope_a\" }}|{{ \"Token\" | unique: \"scope_a\" }}");
-        var options = new TemplateOptions();
-        LiquidTemplateEngine.RegisterCoreFilters(options);
+        var optionsBuilder = new TemplateOptionsBuilder();
+        LiquidTemplateEngine.RegisterCoreFilters(optionsBuilder);
+        var options = optionsBuilder.Build();
 
         var firstOutput = template.Render(new TemplateContext(options));
         var secondOutput = template.Render(new TemplateContext(options));

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MS-RL
 
 using System.Collections.Concurrent;
+using System.Reflection;
 using Fluid;
 
 namespace dgt.power.codegeneration.Templates;
@@ -17,14 +18,32 @@ public static class LiquidTemplateEngine
     private static readonly ConcurrentDictionary<string, IFluidTemplate> s_templateCache = new();
 
     /// <summary>
-    /// Registers the core filters (camelcase, sanitize, unique) that are shared across all renderers.
+    /// Registers the shared core filters on the options builder.
     /// </summary>
-    public static void RegisterCoreFilters(TemplateOptions options)
+    /// <param name="options">The builder used to configure template options.</param>
+    public static void RegisterCoreFilters(TemplateOptionsBuilder options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        options.Filters.AddFilter("camelcase", CustomLiquidFilters.CamelCase);
-        options.Filters.AddFilter("sanitize", CustomLiquidFilters.Sanitize);
-        options.Filters.AddFilter("unique", CustomLiquidFilters.Unique);
+        options.AddFilter("camelcase", CustomLiquidFilters.CamelCase);
+        options.AddFilter("sanitize", CustomLiquidFilters.Sanitize);
+        options.AddFilter("unique", CustomLiquidFilters.Unique);
+    }
+
+    internal static void RegisterModelMembers<T>(MemberAccessStrategy strategy)
+    {
+        ArgumentNullException.ThrowIfNull(strategy);
+        strategy.Register<T, object?>((model, name) =>
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public;
+            var modelType = typeof(T);
+            var property = modelType.GetProperty(name, flags);
+            if (property is not null)
+            {
+                return property.GetValue(model);
+            }
+
+            return modelType.GetField(name, flags)?.GetValue(model);
+        });
     }
 
     /// <summary>

@@ -30,10 +30,10 @@ public class DataProviderDeploymentTests
 
     private static FakeOrganizationServiceAsync Service(bool missing = false, bool incompatible = false)
     {
-        var service = new FakeOrganizationServiceAsync();
-        service.AddDefaultRequests();
-        service.AddRequests(new RetrieveDependenciesForDeleteExecutor());
-        ProviderTableFixture.Seed(service, missing, incompatible);
+        var service = ProviderTableFixture.CreateService(
+            missing: missing,
+            incompatible: incompatible,
+            additionalRequests: [new RetrieveDependenciesForDeleteExecutor()]);
         var desired = Desired();
         service.Create(new PluginAssembly
         {

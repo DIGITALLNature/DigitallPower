@@ -10,8 +10,9 @@ import { XrmMockFormTestContextBuilder } from "../../../xrm_mock_form_test_conte
 {%- assign HasAnyControl = false %}{%- if FormDetail.FormControls.size > 0 or FormDetail.HeaderControlFields.size > 0 or BpfControls.size > 0 -%}{%- assign HasAnyControl = true %}{%- endif %}
 {%- assign HasAnyAttribute = false %}{%- if FormDetail.Attributes.size > 0 -%}{%- assign HasAnyAttribute = true %}{%- endif %}
 {%- assign HasAnyTab = false %}{%- if FormDetail.TabDetails.size > 0 -%}{%- assign HasAnyTab = true %}{%- endif %}
-{%- assign HasAnySection = false %}{% assign tabSections = FormDetail.TabDetails | map: "Sections" | map: "size" | join: "" -%}
-{%- if tabSections != "" and tabSections != "0" -%}{%- assign HasAnySection = true %}{%- endif %}
+{%- assign HasAnySection = false %}{%- for tab in FormDetail.TabDetails -%}
+    {%- if tab.Sections.size > 0 -%}{%- assign HasAnySection = true -%}{%- endif -%}
+{%- endfor %}
 
 export namespace XrmForm{{ FormEntityName }}{{FormType}}{{FormName}}TestHelper {
     export type FormContext = {{FormClassNamespace}}.FormContext;

@@ -24,20 +24,23 @@ public static class DotNetLiquidRenderer
 
     private static TemplateOptions InitializeOptions()
     {
-        var options = new TemplateOptions();
+        var options = new TemplateOptionsBuilder();
         LiquidTemplateEngine.RegisterCoreFilters(options);
-        options.Filters.AddFilter("maskoverrides", MaskOverrides);
-        options.MemberAccessStrategy.Register<SdkMessageViewModel>();
-        options.MemberAccessStrategy.Register<OptionViewModel>();
-        options.MemberAccessStrategy.Register<Option>();
-        options.MemberAccessStrategy.Register<WfAction>();
-        options.MemberAccessStrategy.Register<WfParameter>();
-        options.MemberAccessStrategy.Register<DotNetAttributeModel>();
-        options.MemberAccessStrategy.Register<DotNetNavigationPropertyModel>();
-        options.MemberAccessStrategy.Register<DotNetOptionFieldModel>();
-        options.MemberAccessStrategy.Register<DotNetOptionModel>();
-        options.ValueConverters.Add(o => o is KeyValuePair<string, List<Option>> k ? new OptionViewModel(k) : null);
-        return options;
+        options.AddFilter("maskoverrides", MaskOverrides);
+        options.AddValueConverter(o => o is KeyValuePair<string, List<Option>> k ? new OptionViewModel(k) : null);
+        options.ConfigureMemberAccess(strategy =>
+        {
+            LiquidTemplateEngine.RegisterModelMembers<SdkMessageViewModel>(strategy);
+            LiquidTemplateEngine.RegisterModelMembers<OptionViewModel>(strategy);
+            LiquidTemplateEngine.RegisterModelMembers<Option>(strategy);
+            LiquidTemplateEngine.RegisterModelMembers<WfAction>(strategy);
+            LiquidTemplateEngine.RegisterModelMembers<WfParameter>(strategy);
+            LiquidTemplateEngine.RegisterModelMembers<DotNetAttributeModel>(strategy);
+            LiquidTemplateEngine.RegisterModelMembers<DotNetNavigationPropertyModel>(strategy);
+            LiquidTemplateEngine.RegisterModelMembers<DotNetOptionFieldModel>(strategy);
+            LiquidTemplateEngine.RegisterModelMembers<DotNetOptionModel>(strategy);
+        });
+        return options.Build();
     }
 
 #pragma warning disable IDE0060
@@ -45,8 +48,8 @@ public static class DotNetLiquidRenderer
 #pragma warning restore IDE0060
     {
         ArgumentNullException.ThrowIfNull(input);
-        var value = input.ToStringValue();
-        return new StringValue(s_protectedNames.Contains(value) ? $"{value}Parameter" : value);
+        var value = input.ToStringValue(context);
+        return StringValue.Create(s_protectedNames.Contains(value) ? $"{value}Parameter" : value);
     }
 
     public static string Render(string templateName, TemplateContext context)

@@ -1,5 +1,6 @@
 // Copyright (c) DIGITALL Nature. All rights reserved
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using dgt.power.documenttemplates.Configuration;
 using Json.Schema;
@@ -8,15 +9,18 @@ namespace dgt.power.documenttemplates.tests;
 
 public class DocumentTemplateSchemaTests
 {
+    private static readonly Lazy<JsonSchema> s_schema = new(() =>
+        JsonSchema.FromText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "schema.json"))));
+
     [Test]
     [Arguments(false)]
     [Arguments(true)]
     public async Task Schema_ExportedEmptyAndPopulatedManifestsValidate(bool populated)
     {
-        var schema = JsonSchema.FromText(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "schema.json")));
         var manifest = new DocumentTemplateManifest(populated ? [TemplateTestData.Entry()] : []);
-        var node = JsonNode.Parse(manifest.ToJson());
-        var result = schema.Evaluate(node, new EvaluationOptions { RequireFormatValidation = true });
+        var node = JsonNode.Parse(manifest.ToJson())
+            ?? throw new InvalidOperationException("The generated manifest was not valid JSON.");
+        var result = s_schema.Value.Evaluate(JsonSerializer.SerializeToElement(node), new EvaluationOptions { RequireFormatValidation = true });
         await Assert.That(result.IsValid).IsTrue();
     }
 
@@ -32,10 +36,9 @@ public class DocumentTemplateSchemaTests
     [Arguments("file", "\"/outside.docx\"")]
     public async Task Schema_InvalidEntryRejected(string property, string json)
     {
-        var schema = JsonSchema.FromText(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "schema.json")));
         var node = JsonNode.Parse(new DocumentTemplateManifest([TemplateTestData.Entry()]).ToJson())!;
         node["templates"]![0]![property] = JsonNode.Parse(json);
-        await Assert.That(schema.Evaluate(node, new EvaluationOptions { RequireFormatValidation = true }).IsValid).IsFalse();
+        await Assert.That(s_schema.Value.Evaluate(JsonSerializer.SerializeToElement(node), new EvaluationOptions { RequireFormatValidation = true }).IsValid).IsFalse();
     }
 
     [Test]
@@ -48,10 +51,9 @@ public class DocumentTemplateSchemaTests
     [Arguments("description")]
     public async Task Schema_RequiredEntryPropertiesCannotBeOmitted(string property)
     {
-        var schema = JsonSchema.FromText(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "schema.json")));
         var node = JsonNode.Parse(new DocumentTemplateManifest([TemplateTestData.Entry()]).ToJson())!;
         node["templates"]![0]!.AsObject().Remove(property);
-        await Assert.That(schema.Evaluate(node).IsValid).IsFalse();
+        await Assert.That(s_schema.Value.Evaluate(JsonSerializer.SerializeToElement(node)).IsValid).IsFalse();
     }
 
     [Test]
@@ -60,7 +62,7 @@ public class DocumentTemplateSchemaTests
     [Arguments("""{"schemaVersion":1,"templates":[],"status":false}""")]
     public async Task Schema_UnknownPropertiesVersionsAndRelativeSchemaUrisReject(string json)
     {
-        var schema = JsonSchema.FromText(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "schema.json")));
-        await Assert.That(schema.Evaluate(JsonNode.Parse(json), new EvaluationOptions { RequireFormatValidation = true }).IsValid).IsFalse();
+        var node = JsonNode.Parse(json) ?? throw new InvalidOperationException("The test input was not valid JSON.");
+        await Assert.That(s_schema.Value.Evaluate(JsonSerializer.SerializeToElement(node), new EvaluationOptions { RequireFormatValidation = true }).IsValid).IsFalse();
     }
 }
