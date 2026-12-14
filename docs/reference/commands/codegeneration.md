@@ -31,7 +31,8 @@ Generated files are written below `<target-directory>/<folder>` (the default fol
 `.NET` files go in `DotNet`, optional XML metadata in `MetaData`, and TypeScript output in
 `TypeScript`. Generation replaces generated files in the selected output area; keep custom files
 and edits elsewhere or back them up before regenerating. TypeScript generation clears its entire
-`TypeScript` subtree.
+`TypeScript` subtree. New output is published only after generation succeeds; a failed run keeps the
+previous output.
 
 ## Configuration
 

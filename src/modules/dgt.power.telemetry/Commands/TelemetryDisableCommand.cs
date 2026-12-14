@@ -13,9 +13,9 @@ public sealed class TelemetryDisableCommand(
     ICommandSpanFactory spans,
     TelemetryStateProvider telemetryState,
     IAnsiConsole console)
-    : PowerCommand<TelemetrySettings>(spans, console)
+    : PowerCommand<TelemetryDisableSettings>(spans, console)
 {
-    protected override Task<bool> RunAsync(TelemetrySettings settings, CancellationToken cancellationToken)
+    protected override Task<bool> RunAsync(TelemetryDisableSettings settings, CancellationToken cancellationToken)
     {
         telemetryState.SetEnabled(false);
 

@@ -202,6 +202,7 @@ public class CopyComponentsCommandTests : CommandTestsBase<CopyComponentsCommand
         TestConsole.Profile.Width = 500;
         var appId = Guid.NewGuid();
         var expandedSubcomponentId = Guid.NewGuid();
+        var expandedSubcomponentRowId = Guid.NewGuid();
         var preExistingTargetComponentId = Guid.NewGuid();
         var targetSolution = new Solution(Guid.NewGuid()) { UniqueName = TargetSolutionName, [Solution.LogicalNames.IsManaged] = false };
 
@@ -229,7 +230,7 @@ public class CopyComponentsCommandTests : CommandTestsBase<CopyComponentsCommand
                     return new AddSolutionComponentResponse();
                 }
 
-                service!.Create(new SolutionComponent(Guid.NewGuid())
+                service!.Create(new SolutionComponent(expandedSubcomponentRowId)
                 {
                     [SolutionComponent.LogicalNames.ComponentType] = new OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
                     [SolutionComponent.LogicalNames.ObjectId] = expandedSubcomponentId,
@@ -240,6 +241,7 @@ public class CopyComponentsCommandTests : CommandTestsBase<CopyComponentsCommand
             .WithExecutionMock<RemoveSolutionComponentRequest>(request =>
             {
                 removedComponents.Add((RemoveSolutionComponentRequest)request);
+                service!.Delete(SolutionComponent.EntityLogicalName, expandedSubcomponentRowId);
                 return new RemoveSolutionComponentResponse();
             })
             .Build();
@@ -280,12 +282,111 @@ public class CopyComponentsCommandTests : CommandTestsBase<CopyComponentsCommand
     }
 
     [Test]
+    public async Task ShouldFailWhenLateAppComponentsRemainAndSkipFieldProtection()
+    {
+        TestConsole.Profile.Width = 500;
+        var appId = Guid.NewGuid();
+        var expandedSubcomponentId = Guid.NewGuid();
+        var expandedSubcomponentRowId = Guid.NewGuid();
+        var lateSubcomponentId = Guid.NewGuid();
+        var attributeId = Guid.NewGuid();
+        var targetSolution = new Solution(Guid.NewGuid()) { UniqueName = TargetSolutionName, [Solution.LogicalNames.IsManaged] = false };
+        var attribute = new StringAttributeMetadata
+        {
+            LogicalName = "dgt_calculated",
+            MetadataId = attributeId,
+            SourceType = 1,
+            IsCustomizable = new BooleanManagedProperty(true) { CanBeChanged = true }
+        };
+        attribute.SetSealedPropertyValue(nameof(AttributeMetadata.IsManaged), false);
+        attribute.SetSealedPropertyValue(nameof(AttributeMetadata.EntityLogicalName), "account");
+
+        FakeOrganizationServiceAsync? service = null;
+        var protectionUpdates = new List<UpdateAttributeRequest>();
+        var context = new CommandTestContextBuilder<CopyComponentsCommand, CopyComponentsSettings>()
+            .WithAnsiConsole(TestConsole)
+            .WithFakeMessageExecutor(new RetrieveEntityExecutor())
+            .WithMetaData(BuildAppModuleComponentMetadata())
+            .WithData(fake =>
+            {
+                service = fake;
+                var data = PrepareAppData(appId, Guid.NewGuid(), targetSolution).ToList();
+                var source = data.OfType<Solution>().Single(solution => solution.UniqueName == SourceSolutionName);
+                data.Add(new SolutionComponentDefinition(Guid.NewGuid())
+                {
+                    ["solutioncomponenttype"] = SolutionComponent.Options.ComponentType.Attribute,
+                    ["name"] = "Attribute"
+                });
+                data.Add(new SolutionComponent(Guid.NewGuid())
+                {
+                    [SolutionComponent.LogicalNames.ComponentType] = new OptionSetValue(SolutionComponent.Options.ComponentType.Attribute),
+                    [SolutionComponent.LogicalNames.ObjectId] = attributeId,
+                    [SolutionComponent.LogicalNames.SolutionId] = source.ToEntityReference()
+                });
+                return data;
+            })
+            .WithExecutionMock<RetrieveAttributeRequest>(request =>
+            {
+                var retrieve = (RetrieveAttributeRequest)request;
+                var result = retrieve.EntityLogicalName is null
+                    ? attribute
+                    : new StringAttributeMetadata
+                    {
+                        LogicalName = attribute.LogicalName,
+                        MetadataId = attribute.MetadataId,
+                        IsCustomizable = new BooleanManagedProperty(false)
+                    };
+                return new RetrieveAttributeResponse { Results = { ["AttributeMetadata"] = result } };
+            })
+            .WithExecutionMock<UpdateAttributeRequest>(request =>
+            {
+                protectionUpdates.Add((UpdateAttributeRequest)request);
+                return new UpdateAttributeResponse();
+            })
+            .WithExecutionMock<AddSolutionComponentRequest>(request =>
+            {
+                if (((AddSolutionComponentRequest)request).ComponentType == AppElementComponentType)
+                {
+                    service!.Create(new SolutionComponent(expandedSubcomponentRowId)
+                    {
+                        [SolutionComponent.LogicalNames.ComponentType] = new OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
+                        [SolutionComponent.LogicalNames.ObjectId] = expandedSubcomponentId,
+                        [SolutionComponent.LogicalNames.SolutionId] = targetSolution.ToEntityReference()
+                    });
+                }
+                return new AddSolutionComponentResponse();
+            })
+            .WithExecutionMock<RemoveSolutionComponentRequest>(_ =>
+            {
+                service!.Delete(SolutionComponent.EntityLogicalName, expandedSubcomponentRowId);
+                service.Create(new SolutionComponent(Guid.NewGuid())
+                {
+                    [SolutionComponent.LogicalNames.ComponentType] = new OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
+                    [SolutionComponent.LogicalNames.ObjectId] = lateSubcomponentId,
+                    [SolutionComponent.LogicalNames.SolutionId] = targetSolution.ToEntityReference()
+                });
+                return new RemoveSolutionComponentResponse();
+            })
+            .Build();
+
+        await context
+            .Execute(new CopyComponentsSettings { Target = TargetSolutionName, Source = SourceSolutionName, Apps = AppHandling.Strip })
+            .Fail();
+
+        await Assert.That(protectionUpdates).IsEmpty();
+        await Assert.That(TestConsole.Output).Contains($"{lateSubcomponentId}");
+        await Assert.That(TestConsole.Output).Contains("Copy/app cleanup did not complete");
+        await Assert.That(TestConsole.Output).Contains("No rollback was attempted");
+    }
+
+    [Test]
     public async Task ShouldIgnoreAlreadyRemovedSubcomponentsAndNameTypesWhenStrippingApps()
     {
         TestConsole.Profile.Width = 500;
         const int savedQueryComponentType = 26;
         var appId = Guid.NewGuid();
         var tableId = Guid.NewGuid();
+        var tableRowId = Guid.NewGuid();
         var viewId = Guid.NewGuid();
         var targetSolution = new Solution(Guid.NewGuid()) { UniqueName = TargetSolutionName, [Solution.LogicalNames.IsManaged] = false };
 
@@ -314,7 +415,7 @@ public class CopyComponentsCommandTests : CommandTestsBase<CopyComponentsCommand
                 }
 
                 // The platform adds a table together with one of its views.
-                service!.Create(new SolutionComponent(Guid.NewGuid())
+                service!.Create(new SolutionComponent(tableRowId)
                 {
                     [SolutionComponent.LogicalNames.ComponentType] = new OptionSetValue(SolutionComponent.Options.ComponentType.Entity),
                     [SolutionComponent.LogicalNames.ObjectId] = tableId,
@@ -332,6 +433,11 @@ public class CopyComponentsCommandTests : CommandTestsBase<CopyComponentsCommand
             {
                 var remove = (RemoveSolutionComponentRequest)request;
                 removedComponents.Add(remove);
+                if (remove.ComponentType == SolutionComponent.Options.ComponentType.Entity)
+                {
+                    service!.Delete(SolutionComponent.EntityLogicalName, tableRowId);
+                    return new RemoveSolutionComponentResponse();
+                }
                 if (remove.ComponentType != savedQueryComponentType)
                 {
                     return new RemoveSolutionComponentResponse();

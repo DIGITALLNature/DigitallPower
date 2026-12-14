@@ -32,10 +32,8 @@ public class ProviderSolutionMembershipTests
 
     private static (FakeOrganizationServiceAsync Store, SolutionMembershipExecutor Membership) Setup(int definitions = 0)
     {
-        var store = new FakeOrganizationServiceAsync();
-        store.AddDefaultRequests();
-        store.AddRequests(new RetrieveDependenciesForDeleteExecutor());
-        ProviderTableFixture.Seed(store);
+        var store = ProviderTableFixture.CreateService(
+            additionalRequests: [new RetrieveDependenciesForDeleteExecutor()]);
         store.Create(new Solution { UniqueName = "target" });
         for (var i = 0; i < definitions; i++)
         {

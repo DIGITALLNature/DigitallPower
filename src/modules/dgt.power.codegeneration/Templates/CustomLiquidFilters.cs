@@ -3,9 +3,11 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Collections;
 using System.Text;
 using dgt.power.codegeneration.Extensions;
 using dgt.power.codegeneration.Logic;
+using dgt.power.codegeneration.Model;
 using dgt.power.codegeneration.Templates.tsl.ViewModels;
 using Fluid;
 using Fluid.Values;
@@ -54,7 +56,7 @@ public static class CustomLiquidFilters
     {
         SetCurrentFilter(context, "camelcase");
         ArgumentNullException.ThrowIfNull(input);
-        return new StringValue(Formatter.CamelCase(input.ToStringValue()));
+        return StringValue.Create(Formatter.CamelCase(input.ToStringValue(context)));
     }
 
 #pragma warning disable IDE0060 // Remove unused parameter
@@ -64,12 +66,13 @@ public static class CustomLiquidFilters
         SetCurrentFilter(context, "sanitize");
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(arguments);
-        var allowWhiteSpace = arguments.HasNamed("allowWhiteSpace") && arguments["allowWhiteSpace"].ToBooleanValue();
+        var allowWhiteSpace = arguments.HasNamed("allowWhiteSpace") && arguments["allowWhiteSpace"].ToBooleanValue(context);
         var allowSafeStringChars = arguments.HasNamed("allowSafeStringChars") &&
-                                   arguments["allowSafeStringChars"].ToBooleanValue();
-        var allowFirstNumber = arguments.HasNamed("allowFirstNumber") && arguments["allowFirstNumber"].ToBooleanValue();
+                                   arguments["allowSafeStringChars"].ToBooleanValue(context);
+        var allowFirstNumber = arguments.HasNamed("allowFirstNumber") &&
+                               arguments["allowFirstNumber"].ToBooleanValue(context);
 
-        return new StringValue(Formatter.Sanitize(input.ToStringValue(), allowWhiteSpace, allowSafeStringChars,
+        return StringValue.Create(Formatter.Sanitize(input.ToStringValue(context), allowWhiteSpace, allowSafeStringChars,
             allowFirstNumber));
     }
 
@@ -80,8 +83,8 @@ public static class CustomLiquidFilters
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(context);
-        var scope = arguments.At(0).ToStringValue();
-        var uniqueValue = input.ToStringValue();
+        var scope = arguments.At(0).ToStringValue(context);
+        var uniqueValue = input.ToStringValue(context);
         var usedTokensByScope = GetOrCreateUniqueTokensByScope(context);
 
         if (!usedTokensByScope.TryGetValue(scope, out var usedTokens))
@@ -96,7 +99,7 @@ public static class CustomLiquidFilters
             sb.Append('_');
         }
 
-        return new StringValue(sb.ToString());
+        return StringValue.Create(sb.ToString());
     }
 
 #pragma warning disable IDE0060 // Remove unused parameter
@@ -105,7 +108,7 @@ public static class CustomLiquidFilters
     {
         SetCurrentFilter(context, "controltype");
         ArgumentNullException.ThrowIfNull(input);
-        return new StringValue(GetAttributeByLogicalName(input, arguments, context).DefinitelyTypedControlType);
+        return StringValue.Create(GetAttributeByLogicalName(input, arguments, context).DefinitelyTypedControlType);
     }
 
 #pragma warning disable IDE0060 // Remove unused parameter
@@ -114,7 +117,7 @@ public static class CustomLiquidFilters
     {
         SetCurrentFilter(context, "attributetype");
         ArgumentNullException.ThrowIfNull(input);
-        return new StringValue(GetAttributeByLogicalName(input, arguments, context).DefinitelyTypedAttributeType);
+        return StringValue.Create(GetAttributeByLogicalName(input, arguments, context).DefinitelyTypedAttributeType);
     }
 
     public static ValueTask<FluidValue> GetControlXrmMockFormFromAttribute(FluidValue input, FilterArguments arguments, TemplateContext context)
@@ -122,7 +125,7 @@ public static class CustomLiquidFilters
     {
         SetCurrentFilter(context, "xrmMockControlType");
         ArgumentNullException.ThrowIfNull(input);
-        return new StringValue(GetAttributeByLogicalName(input, arguments, context).XrmMockControlType);
+        return StringValue.Create(GetAttributeByLogicalName(input, arguments, context).XrmMockControlType);
     }
 
     public static ValueTask<FluidValue> GetRequiredAttributeLevel(FluidValue input, FilterArguments arguments, TemplateContext context)
@@ -130,14 +133,14 @@ public static class CustomLiquidFilters
     {
         SetCurrentFilter(context, "requiredAttributeLevel");
         ArgumentNullException.ThrowIfNull(input);
-        return new StringValue(GetAttributeByLogicalName(input, arguments, context).RequiredLevel);
+        return StringValue.Create(GetAttributeByLogicalName(input, arguments, context).RequiredLevel);
     }
     public static ValueTask<FluidValue> XrmMockAttributetype(FluidValue input, FilterArguments arguments, TemplateContext context)
 #pragma warning disable IDE0060 // Remove unused parameter
     {
         SetCurrentFilter(context, "xrmMockAttributeType");
         ArgumentNullException.ThrowIfNull(input);
-        return new StringValue(GetAttributeByLogicalName(input, arguments, context).XrmMockTypeAttributeType);
+        return StringValue.Create(GetAttributeByLogicalName(input, arguments, context).XrmMockTypeAttributeType);
     }
 
 #pragma warning disable IDE0060 // Remove unused parameter
@@ -147,12 +150,12 @@ public static class CustomLiquidFilters
         SetCurrentFilter(context, "localize");
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(arguments);
-        var label = (Label)input.ToObjectValue();
-        var languageCode = arguments.At(0).ToObjectValue();
+        var label = (Label)input.ToObjectValue(context);
+        var languageCode = arguments.At(0).ToObjectValue(context);
 
         return languageCode == null
-            ? new StringValue(label.GetLocalizedLabel())
-            : new StringValue(label.GetLocalizedLabel(Convert.ToInt32(languageCode, CultureInfo.InvariantCulture)));
+            ? StringValue.Create(label.GetLocalizedLabel())
+            : StringValue.Create(label.GetLocalizedLabel(Convert.ToInt32(languageCode, CultureInfo.InvariantCulture)));
     }
 
 #pragma warning disable IDE0060 // Remove unused parameter
@@ -162,7 +165,7 @@ public static class CustomLiquidFilters
         SetCurrentFilter(context, "formControlType");
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(arguments);
-        return new StringValue(GetControlByControlName(input, arguments)?.DefinitelyTypedControlType);
+        return StringValue.Create(GetControlByControlName(input, arguments, context)?.DefinitelyTypedControlType);
     }
 
     public static ValueTask<FluidValue> IsAttributeInList(FluidValue input, FilterArguments arguments, TemplateContext context)
@@ -170,8 +173,8 @@ public static class CustomLiquidFilters
         SetCurrentFilter(context, "isAttributeInList");
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(arguments);
-        var value = input.ToStringValue();
-        var result = QueryAttributeByLogicalName(value, arguments);
+        var value = input.ToStringValue(context);
+        var result = QueryAttributeByLogicalName(value, arguments, context);
         return BooleanValue.Create(result != null);
     }
 
@@ -181,7 +184,7 @@ public static class CustomLiquidFilters
     {
         SetCurrentFilter(context, "getAttributeItem");
         ArgumentNullException.ThrowIfNull(input);
-        return new ObjectValue(GetAttributeByLogicalName(input, arguments, context));
+        return ObjectValue.Create(GetAttributeByLogicalName(input, arguments, context));
     }
 
 
@@ -205,19 +208,27 @@ public static class CustomLiquidFilters
         context.AmbientValues[CurrentFilterStateKey] = filterName;
     }
 
-    private static FormControlViewModel? GetControlByControlName(FluidValue input, FilterArguments arguments)
+    private static FormControlViewModel? GetControlByControlName(
+        FluidValue input,
+        FilterArguments arguments,
+        TemplateContext context)
     {
-        var scope = arguments.At(0).ToObjectValue();
-        var value = input.ToStringValue();
+        var scope = arguments.At(0).ToObjectValue(context);
+        var value = input.ToStringValue(context);
 
-        var controlList = new List<FormControlViewModel>(((object[])scope).Cast<FormControlViewModel>());
-        return controlList.SingleOrDefault(s => s.ControlName == value);
+        return ConvertSequence(scope, item => item switch
+        {
+            FormControlViewModel control => control,
+            FormXmlControlData formData => new FormControlViewModel(formData),
+            _ => throw new InvalidOperationException(
+                $"The form-control filter received an unsupported item type '{item?.GetType().FullName ?? "null"}'.")
+        }, "form controls").SingleOrDefault(control => control.ControlName == value);
     }
 
     private static AttributeMetadataViewModel GetAttributeByLogicalName(FluidValue input, FilterArguments arguments, TemplateContext context)
     {
-        var value = input.ToStringValue();
-        var result = QueryAttributeByLogicalName(value, arguments);
+        var value = input.ToStringValue(context);
+        var result = QueryAttributeByLogicalName(value, arguments, context);
         if (result != null)
         {
             return result;
@@ -226,17 +237,34 @@ public static class CustomLiquidFilters
         return new AttributeMetadataViewModel(new AttributeMetadata{LogicalName = value, RequiredLevel = new AttributeRequiredLevelManagedProperty(AttributeRequiredLevel.None)});
     }
 
-    private static AttributeMetadataViewModel? QueryAttributeByLogicalName(string? value, FilterArguments arguments)
+    private static AttributeMetadataViewModel? QueryAttributeByLogicalName(
+        string? value,
+        FilterArguments arguments,
+        TemplateContext context)
     {
-        var scope = arguments.At(0).ToObjectValue();
-
-        var attr = new List<AttributeMetadataViewModel>(((object[])scope).Cast<AttributeMetadataViewModel>());
-        var result = attr.SingleOrDefault(s => s.LogicalName == value);
+        var scope = arguments.At(0).ToObjectValue(context);
+        var result = ConvertSequence(scope, item => item switch
+        {
+            AttributeMetadataViewModel attribute => attribute,
+            AttributeMetadata metadata => new AttributeMetadataViewModel(metadata),
+            _ => throw new InvalidOperationException(
+                $"The attribute filter received an unsupported item type '{item?.GetType().FullName ?? "null"}'.")
+        }, "attributes").SingleOrDefault(attribute => attribute.LogicalName == value);
         if (result != null)
         {
             return result;
         }
         return null;
+    }
+
+    private static IEnumerable<T> ConvertSequence<T>(object? value, Func<object?, T> convert, string description)
+    {
+        if (value is not IEnumerable items)
+        {
+            throw new InvalidOperationException($"The filter argument must be a sequence of {description}.");
+        }
+
+        return items.Cast<object?>().Select(convert);
     }
 
     private static IAnsiConsole GetConsole(TemplateContext context)

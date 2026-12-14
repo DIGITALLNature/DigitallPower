@@ -14,6 +14,9 @@ The whole batch is validated before anything is written: unreadable artifacts, a
 `--publisher-prefix` for packages, and two targets declaring the same assembly, package, data
 provider or Custom API reject the batch. Narrow the target to resolve a conflict. A path or glob
 that matches no files, or matched files that contain no plugins, fails the command.
+Before applying each plan, `plugin push` checks that the plugin types, declarative steps, and images
+used to prepare it have not changed. If they have, the target fails without writes; rerun the push
+to prepare a fresh plan.
 
 ### Usage
 

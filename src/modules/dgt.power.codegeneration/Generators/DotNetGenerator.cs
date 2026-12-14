@@ -22,13 +22,17 @@ public class DotNetGenerator(IMetadataService metadataService, IAnsiConsole cons
     public async Task<bool> GenerateAsync(CodeGenerationVerb args, DotNetCodeGenerationConfig config, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        PrepareDirectory(args);
-        await GenerateRequestsAsync(args, config, cancellationToken);
-        await GenerateSdkMessageNamesAsync(args, config, cancellationToken);
-        await GenerateOptionSetsAsync(args, config, cancellationToken);
-        GenerateContext(args, config);
-        await GenerateEntitiesAsync(args, config, cancellationToken);
-        await GenerateMetadataAsync(args, config, cancellationToken);
+        using var output = new CodeGenerationOutputTransaction(args);
+        output.Prepare();
+        var generationArgs = output.Arguments;
+        PrepareDirectory(generationArgs);
+        await GenerateRequestsAsync(generationArgs, config, cancellationToken);
+        await GenerateSdkMessageNamesAsync(generationArgs, config, cancellationToken);
+        await GenerateOptionSetsAsync(generationArgs, config, cancellationToken);
+        GenerateContext(generationArgs, config);
+        await GenerateEntitiesAsync(generationArgs, config, cancellationToken);
+        await GenerateMetadataAsync(generationArgs, config, cancellationToken);
+        output.Commit();
         return true;
     }
 
@@ -174,7 +178,10 @@ public class DotNetGenerator(IMetadataService metadataService, IAnsiConsole cons
             var context = DotNetLiquidRenderer.CreateContext();
             foreach (var (key, value) in builder.Build())
             {
-                context.SetValue(key, value);
+                if (value is not null)
+                {
+                    context.SetValue(key, value);
+                }
             }
 
             await file.WriteAsync(DotNetLiquidRenderer.Render("Entity.dotnet.liquid", context).AsMemory(), cancellationToken);

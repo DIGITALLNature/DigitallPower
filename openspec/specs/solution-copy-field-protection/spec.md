@@ -115,7 +115,7 @@ The command SHALL resolve the entire protection plan before any copy, app-cleanu
 
 ### Requirement: Protection follows successful copying and fails explicitly
 
-Protection SHALL begin only after all copy and app-cleanup operations succeed. Protection updates SHALL be sequential, read back after each update, and stop at the first failure, mismatch, or cancellation. The command SHALL return failure for an unsuccessful run and report partial effects without claiming atomicity or rollback.
+Protection SHALL begin only after all copy and app-cleanup operations succeed. For `--apps strip`, the final membership check SHALL determine whether cleanup is complete; detected unplanned leftovers SHALL make the copy unsuccessful. Protection updates SHALL be sequential, read back after each update, and stop at the first failure, mismatch, or cancellation. The command SHALL return failure for an unsuccessful run and report partial effects without claiming atomicity or rollback.
 
 #### Scenario: Copying or app cleanup fails
 - **WHEN** any copy or app-cleanup step fails
@@ -140,6 +140,11 @@ Protection SHALL begin only after all copy and app-cleanup operations succeed. P
 #### Scenario: An unchanged plan is reapplied
 - **WHEN** all eligible columns already have protection false and copying succeeds
 - **THEN** no protection updates are submitted
+
+#### Scenario: Late components remain after app stripping
+- **WHEN** the final membership check for `solution copy-components --apps strip` detects unplanned components still in the target
+- **THEN** the command reports the remaining components and returns failure for incomplete cleanup
+- **AND** no field-protection updates are submitted
 
 ### Requirement: Help and migration guidance disclose the policy
 

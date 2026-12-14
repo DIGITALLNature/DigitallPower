@@ -86,18 +86,23 @@ User-facing documentation MUST identify custom data-provider deployment as exper
 - **AND** the command exits unsuccessfully
 
 ### Requirement: Registrations are reconciled within a defined ownership scope
-
 `plugin push` MUST reconcile the non-internal steps and images of every plugin type in the deployed artifact against declarations and MUST update only declared fields. Steps are matched by message, stage, mode, and primary/secondary entity; name, execution order, filtering attributes, and images MUST NOT affect matching. Duplicate local declarations and ambiguous remote matches MUST fail before any write. Changing a matching field MUST create a new step. Platform-managed steps and internal stages MUST be retained. Step configuration, enabled state, and impersonation of matched steps MUST be preserved.
 
-#### Scenario: A step's execution order changes
+Before applying a prepared standalone or package deployment, `plugin push` MUST verify that the
+plugin types, declarative steps, and images used to prepare the registration changes are unchanged.
+If any of this state changed, the deployment MUST fail before writes and require a fresh preparation.
 
+#### Scenario: A step's execution order changes
 - **WHEN** only the execution order of a declared step differs from the registered step
 - **THEN** the existing step is updated in place
 
 #### Scenario: A step's stage changes
-
 - **WHEN** the stage of a declared step differs from every registered step
 - **THEN** a new step is created and the old step is removed
+
+#### Scenario: Registrations change after preparation
+- **WHEN** a plugin type, declarative step, or image changes after deployment preparation
+- **THEN** apply fails before writing and reports that a fresh deployment is required
 
 ### Requirement: Cleanup runs last and is guarded
 

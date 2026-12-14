@@ -67,11 +67,12 @@ public class AssignmentReviewTests
             .Throws<FaultException<OrganizationServiceFault>>();
 
         using var cancellation = new CancellationTokenSource();
+        var cancellationToken = cancellation.Token;
         var executor = new AssignmentExecutor(user.Id, onPage: cancellation.Cancel);
         var cancelledService = new FakeOrganizationServiceAsync();
         cancelledService.AddRequests(executor);
         await Assert.That(async () => await new AssignmentReview(cancelledService)
-                .ReadAsync([user], true, false, cancellation.Token))
+                .ReadAsync([user], true, false, cancellationToken))
             .Throws<OperationCanceledException>();
         await Assert.That(executor.Pages).Count().IsEqualTo(1);
     }

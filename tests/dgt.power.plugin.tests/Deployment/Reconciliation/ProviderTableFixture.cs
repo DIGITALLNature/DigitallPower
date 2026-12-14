@@ -4,6 +4,8 @@
 using dgt.power.dataverse;
 using dgt.power.plugin.tests.Repositories;
 using Digitall.Dataverse.Testing;
+using Digitall.Dataverse.Testing.Extensions;
+using Digitall.Dataverse.Testing.OrganizationRequests;
 using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Metadata;
 
@@ -11,24 +13,35 @@ namespace dgt.power.plugin.tests.Deployment.Reconciliation;
 
 internal static class ProviderTableFixture
 {
-    internal static void Seed(FakeOrganizationServiceAsync service, bool missing = false, bool incompatible = false)
+    internal static FakeOrganizationServiceAsync CreateService(
+        bool includeTable = true,
+        bool missing = false,
+        bool incompatible = false,
+        params IOrganizationRequestFake[] additionalRequests)
     {
-        var backingId = service.Create(new EntityDataProvider { Name = "JsonConverter" });
+        var backingId = Guid.NewGuid();
         var tableId = Guid.NewGuid();
-        service.AddRequests(new ProviderRequestFake(typeof(RetrieveMetadataChangesRequest), _ =>
-        {
-            var metadata = new EntityMetadataCollection();
-            if (!missing)
+        var tableProviderId = incompatible ? Guid.NewGuid() : backingId;
+        var builder = new FakeDataverseBuilder()
+            .AddData(new EntityDataProvider { Id = backingId, Name = "JsonConverter" })
+            .AddOrganizationRequests(additionalRequests)
+            .ReplaceOrganizationRequest(new ProviderRequestFake(typeof(RetrieveMetadataChangesRequest), _ =>
             {
-                metadata.Add(new EntityMetadata
+                var metadata = new EntityMetadataCollection();
+                if (includeTable && !missing)
                 {
-                    MetadataId = tableId, LogicalName = "dgt_source", SchemaName = "dgt_Source",
-                    DataProviderId = incompatible ? Guid.NewGuid() : backingId,
-                    OwnershipType = OwnershipTypes.OrganizationOwned
-                });
-            }
+                    metadata.Add(new EntityMetadata
+                    {
+                        MetadataId = tableId,
+                        LogicalName = "dgt_source",
+                        SchemaName = "dgt_Source",
+                        DataProviderId = tableProviderId,
+                        OwnershipType = OwnershipTypes.OrganizationOwned
+                    });
+                }
 
-            return new RetrieveMetadataChangesResponse { Results = { ["EntityMetadata"] = metadata } };
-        }));
+                return new RetrieveMetadataChangesResponse { Results = { ["EntityMetadata"] = metadata } };
+            }));
+        return builder.GetOrganizationService();
     }
 }

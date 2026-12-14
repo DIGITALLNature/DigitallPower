@@ -649,6 +649,35 @@ public class ProcessApplyEngineTests
         await Assert.That(console.Output).Contains("Cancelled after 1 completed");
     }
 
+    [Test]
+    public async Task ApplyAsync_CancellationDuringOwnerChangeRestoresOriginalActiveState()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var service = new FakeOrganizationServiceAsync();
+        var updateRequests = new UpdateRequestCounter();
+        service.AddRequests(updateRequests, new CancelAssignmentExecutor(cancellation.Cancel));
+        service.AddDefaultRequests();
+        var oldOwnerId = AddUser(service, "old@example.org");
+        var newOwnerId = AddUser(service, "new@example.org");
+        var processId = Guid.NewGuid();
+        AddProcess(service, processId, oldOwnerId, active: true);
+        var mapping = Mapping("new");
+        var configuration = ProcessConfiguration.Parse(
+            $$"""{"schemaVersion":1,"processes":[{"processId":"{{processId:D}}","owner":"new"}]}""");
+        using var console = new TestConsole();
+
+        var result = await new ProcessApplyEngine(new TestDataverseConnection(service), new StubOwnerResolver(
+                new ResolvedOwner("new", new EntityReference("systemuser", newOwnerId), OwnerKind.User, IsDisabled: false)), console)
+            .ApplyAsync(configuration, mapping, null, false, false, cancellation.Token);
+
+        await Assert.That(result).IsFalse();
+        await Assert.That(updateRequests.States).IsEquivalentTo([
+            Workflow.Options.StateCode.Draft,
+            Workflow.Options.StateCode.Activated
+        ]);
+        await Assert.That(console.Output).Contains("original active state restored");
+    }
+
     private static OwnerMapping Mapping(params string[] keys) => new(
         1,
         keys.ToDictionary(
@@ -758,10 +787,22 @@ public class ProcessApplyEngineTests
         }
     }
 
+    private sealed class CancelAssignmentExecutor(Action cancel) : IOrganizationRequestFake
+    {
+        public Type ForType => typeof(AssignRequest);
+
+        public OrganizationResponse Execute(OrganizationRequest organizationRequest, FakeOrganizationService fakeOrganizationService)
+        {
+            cancel();
+            throw new OperationCanceledException();
+        }
+    }
+
     private sealed class UpdateRequestCounter(Action? onUpdate = null) : IOrganizationRequestFake
     {
         public Type ForType => typeof(UpdateRequest);
         public int Count { get; private set; }
+        public List<int> States { get; } = [];
 
         public OrganizationResponse Execute(OrganizationRequest organizationRequest, FakeOrganizationService fakeOrganizationService)
         {
@@ -769,6 +810,7 @@ public class ProcessApplyEngineTests
             if (target.Attributes.Contains("statecode"))
             {
                 Count++;
+                States.Add(target.GetAttributeValue<OptionSetValue>("statecode")!.Value);
                 onUpdate?.Invoke();
             }
 

@@ -167,8 +167,8 @@ public class UserMappingCommandTests
 
             await Assert.That(success).IsTrue();
             await Assert.That(records.Pages).IsEquivalentTo([
-                ("account", 1, (string?)null), ("account", 2, "next"),
-                ("contact", 1, (string?)null), ("contact", 2, "next")]);
+                ("account", 1, null), ("account", 2, "next"),
+                ("contact", 1, null), ("contact", 2, "next")]);
             using var document = SpreadsheetDocument.Open(draft, false);
             var rows = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
                 .GetFirstChild<SheetData>()!.Elements<Row>().Skip(1).ToArray();

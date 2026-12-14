@@ -11,10 +11,9 @@ public class TslRenderDiagnosticsTests
     [Test]
     public async Task ShouldIncludeTemplateEntityAndArtifactContextWhenRenderFails()
     {
-        var options = new TemplateOptions
-        {
-            Undefined = name => throw new InvalidOperationException($"Undefined liquid value: {name}")
-        };
+        var options = new TemplateOptionsBuilder()
+            .WithUndefined((name, _) => throw new InvalidOperationException($"Undefined liquid value: {name}"))
+            .Build();
         var template = ParseTemplate("{{ missing.path }}");
         var context = new TemplateContext(new { }, options);
 
@@ -42,8 +41,9 @@ public class TslRenderDiagnosticsTests
     [Test]
     public async Task ShouldIncludeFormAndFilterContextWhenFilterFails()
     {
-        var options = new TemplateOptions();
-        options.Filters.AddFilter("localize", CustomLiquidFilters.Localize);
+        var options = new TemplateOptionsBuilder()
+            .AddFilter("localize", CustomLiquidFilters.Localize)
+            .Build();
         var template = ParseTemplate("{{ 'invalid' | localize: 1031 }}");
         var context = new TemplateContext(options);
 

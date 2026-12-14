@@ -315,6 +315,21 @@ public class StandaloneReplacementTests
     }
 
     [Test]
+    public async Task Apply_RegistrationChangedAfterPreparation_RejectsBeforeWrites()
+    {
+        var (service, _, _, stepId, _) = Seed();
+        var deployment = new PluginDeployment(service);
+        var changes = await deployment.PrepareAsync(Desired());
+        service.Update(new Entity("sdkmessageprocessingstep", stepId) { ["name"] = "concurrent update" });
+
+        await Assert.That(async () => await deployment.ApplyAsync(changes)).ThrowsExactly<InvalidOperationException>();
+
+        await Assert.That(All(service, "pluginassembly")).Count().IsEqualTo(1);
+        await Assert.That(service.Retrieve("sdkmessageprocessingstep", stepId, new ColumnSet("name"))
+            .GetAttributeValue<string>("name")).IsEqualTo("concurrent update");
+    }
+
+    [Test]
     public async Task Prepare_StepNotVisibleInJoinedSnapshot_RefusesCleanup()
     {
         var (service, _, oldType, _, _) = Seed();

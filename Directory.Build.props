@@ -22,6 +22,7 @@
     <Version>3.0.0-beta.28</Version>
     <InformationalVersion>3.0.0-beta.28</InformationalVersion>
     <RepositoryCommit>17105bc9dc6dd4c65b62bbf81f4bf784e876f7f5</RepositoryCommit>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">

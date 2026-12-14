@@ -19,6 +19,8 @@ internal sealed record PackageDeploymentChanges(
 {
     internal IReadOnlyList<RemovedPackageAssembly> RemovedAssemblies { get; init; } = [];
 
+    internal IReadOnlyDictionary<Guid, RegistrationSnapshot> ExpectedRegistrationSnapshots { get; init; } = new Dictionary<Guid, RegistrationSnapshot>();
+
     internal int DestructiveCount => Assemblies.Sum(assembly => assembly.Registrations.DestructiveCount) +
         RemovedAssemblies.Sum(assembly => 1 + assembly.Registrations.DestructiveCount) +
         CustomApis.Count(api => api.PreviousHandlerId is not null) + Providers.Sum(provider => provider.DestructiveCount);

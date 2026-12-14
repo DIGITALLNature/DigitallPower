@@ -19,6 +19,7 @@ public class VersionCheckInterceptor(
     : ICommandInterceptor
 {
     private const int CheckBarrierInDays = 3;
+    private static readonly TimeSpan s_checkTimeout = TimeSpan.FromSeconds(5);
 
     public void Intercept(CommandContext context, CommandSettings settings)
     {
@@ -32,12 +33,24 @@ public class VersionCheckInterceptor(
         var daysSinceLastCheck = (today - stateStore.LastVersionCheckOn.Date).TotalDays;
         if (daysSinceLastCheck > CheckBarrierInDays)
         {
-            CheckForNewVersion();
-            stateStore.SetLastVersionCheckOn(today);
+            try
+            {
+                using var timeout = new CancellationTokenSource(s_checkTimeout);
+                CheckForNewVersion(timeout.Token);
+            }
+            catch (Exception exception) when (
+                exception is HttpRequestException or IOException or FatalProtocolException or OperationCanceledException)
+            {
+                console.MarkupLine("[grey]Could not check for a new version; continuing.[/]");
+            }
+            finally
+            {
+                stateStore.SetLastVersionCheckOn(today);
+            }
         }
     }
 
-    private void CheckForNewVersion()
+    private void CheckForNewVersion(CancellationToken cancellationToken)
     {
         using var sourceCache = new SourceCacheContext();
         var packageMetadata = RunSynchronously(packageMetadataClient.GetMetadataAsync(
@@ -46,8 +59,8 @@ public class VersionCheckInterceptor(
             false,
             sourceCache,
             NullLogger.Instance,
-            CancellationToken.None
-        ));
+            cancellationToken
+        ), cancellationToken);
         var lastPackage = packageMetadata.OrderByDescending(package => package.Published).First();
 
         var localPackageVersion = typeof(VersionCheckInterceptor).Assembly.GetName().Version;
@@ -64,5 +77,6 @@ public class VersionCheckInterceptor(
         "Usage",
         "VSTHRD002:Avoid problematic synchronous waits",
         Justification = "Spectre's ICommandInterceptor is synchronous. Version check runs once in CLI startup and has no async hook.")]
-    private static T RunSynchronously<T>(Task<T> task) => task.ConfigureAwait(false).GetAwaiter().GetResult();
+    private static T RunSynchronously<T>(Task<T> task, CancellationToken cancellationToken) =>
+        task.WaitAsync(cancellationToken).ConfigureAwait(false).GetAwaiter().GetResult();
 }

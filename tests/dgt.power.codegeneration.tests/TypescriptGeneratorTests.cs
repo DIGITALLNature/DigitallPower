@@ -230,6 +230,28 @@ public class TypeScriptGeneratorTests : CodeGenerationTestsBase
             cancellationToken)).Throws<OperationCanceledException>();
     }
 
+    [Test]
+    public async Task ShouldPreserveExistingOutputWhenMetadataRetrievalFails()
+    {
+        var args = new CodeGenerationVerb { TargetDirectory = ArtifactDirectory };
+        var typescriptPath = GetArtifactPath($"{args.Folder}/{Folders.Typescript}");
+        Directory.CreateDirectory(typescriptPath);
+        var existingFilePath = Path.Combine(typescriptPath, "existing.d.ts");
+        await File.WriteAllTextAsync(existingFilePath, "existing generated output");
+
+        var metadataService = Mock.Of<IMetadataService>();
+        metadataService.RetrieveSdkMessageNamesAsync(Any<IReadOnlyCollection<string>>(), Any<CancellationToken>())
+            .Throws(new InvalidOperationException("Metadata unavailable"));
+        var generator = new TypeScriptGenerator(metadataService.Object, TestConsole);
+
+        await Assert.That(() => generator.GenerateAsync(
+            args,
+            new TypeScriptCodeGenerationConfig { Language = 1031, Requests = ["Create"] }))
+            .Throws<InvalidOperationException>();
+
+        await Assert.That(await File.ReadAllTextAsync(existingFilePath)).IsEqualTo("existing generated output");
+    }
+
     private static string GetScenarioFilePath(string scenarioName, string fileName) =>
         Path.Combine("Resources", "TypescriptWorkerTsl", "TestScenarios", scenarioName, fileName);
 

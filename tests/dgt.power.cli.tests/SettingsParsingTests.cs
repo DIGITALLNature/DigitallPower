@@ -1049,4 +1049,18 @@ public class SettingsParsingTests
         await Assert.That(settings.Connection).IsNull();
         await Assert.That(settings.ConnectionString).IsNull();
     }
+
+    [Test]
+    public async Task TelemetryDisableSettings_Defaults()
+    {
+        var result = Parse<TelemetryDisableSettings>();
+
+        var settings = (TelemetryDisableSettings)result.Settings!;
+
+        await Assert.That(result.ExitCode).IsEqualTo(0);
+        await Assert.That(settings.NoTelemetry).IsFalse();
+        await Assert.That(settings.NonInteractive).IsFalse();
+        await Assert.That(settings.Connection).IsNull();
+        await Assert.That(settings.ConnectionString).IsNull();
+    }
 }

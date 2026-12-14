@@ -56,6 +56,8 @@ dgtp process apply ./processes.json
 `--activate-as` and `--activate-as-owner` are mutually exclusive. Apply validates the entire
 configuration before writing, then executes transitions in order. With `--dry-run`, the command
 reports the planned transitions without touching Dataverse.
+If cancellation interrupts an owner change after deactivation, apply makes a bounded attempt to
+restore the original active state and reports whether recovery succeeded.
 
 ```bash
 # Preview planned transitions

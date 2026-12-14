@@ -9,7 +9,15 @@
     <AnalysisLevel>latest-minimum</AnalysisLevel>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Update="TUnit" Version="1.76.0" />
+    <PackageReference Update="TUnit" Version="1.92.1" />
+    <PackageReference Update="Microsoft.Extensions.StaticAnalysis" Version="11.1.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="11.0.101">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/modules/dgt.power.usermapping/dgt.power.usermapping.csproj" />
