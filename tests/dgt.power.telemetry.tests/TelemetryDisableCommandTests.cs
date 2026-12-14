@@ -18,7 +18,7 @@ public class TelemetryDisableCommandTests : TelemetryTestBase
         StateStore.SetTelemetryEnabled(true);
         var command = new TelemetryDisableCommand(SpanFactory, TelemetryState, TestConsole);
 
-        var result = await command.ExecuteAsync(CreateContext(), new TelemetrySettings(), CancellationToken.None);
+        var result = await command.ExecuteAsync(CreateContext(), new TelemetryDisableSettings(), CancellationToken.None);
 
         await Assert.That(result).IsEqualTo(0);
         await Assert.That(TestConsole.Output).Contains("Telemetry is now disabled.");
@@ -32,7 +32,7 @@ public class TelemetryDisableCommandTests : TelemetryTestBase
         var installId = StateStore.GetOrCreateTelemetryInstallId();
         var command = new TelemetryDisableCommand(SpanFactory, TelemetryState, TestConsole);
 
-        await command.ExecuteAsync(CreateContext(), new TelemetrySettings(), CancellationToken.None);
+        await command.ExecuteAsync(CreateContext(), new TelemetryDisableSettings(), CancellationToken.None);
 
         var reloaded = new StateStore(Home);
         await Assert.That(reloaded.GetOrCreateTelemetryInstallId(out var created)).IsEqualTo(installId);

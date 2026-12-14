@@ -57,6 +57,7 @@ Provide CLI commands to view and change the persisted telemetry preference, so u
 - **THEN** `state.json` is updated with `telemetry.enabled: false`
 - **AND** the output shows a red circle followed by "Telemetry is now disabled."
 - **AND** the existing install ID is preserved in `state.json`
+- **AND** no telemetry span is emitted for the disable invocation
 
 ### Requirement: Environment opt-outs take precedence over persisted preference
 

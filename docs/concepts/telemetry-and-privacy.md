@@ -35,6 +35,8 @@ dgtp telemetry enable    # Persistently enable telemetry
 dgtp telemetry disable   # Persistently disable telemetry
 ```
 
+The disable invocation itself is also suppressed and does not emit a telemetry span.
+
 See [`telemetry` commands](../reference/commands/telemetry.md) for the full command reference.
 
 **Per invocation:**

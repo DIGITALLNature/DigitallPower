@@ -13,7 +13,6 @@ using dgt.power.process.Commands;
 using dgt.power.solution;
 using dgt.power.solution.Base;
 using dgt.power.Telemetry;
-using dgt.power.telemetry.Base;
 using dgt.power.telemetry.Commands;
 using dgt.power.teamtemplates.Commands;
 using dgt.power.usermapping.Commands;
@@ -193,7 +192,7 @@ internal static class CommandTree
                 .WithExample("webresource", "push", "c:/TargetDir/main.js", "--name", "sample_/main.js");
         });
 
-        config.AddBranch<TelemetrySettings>("telemetry", telemetry =>
+        config.AddBranch("telemetry", telemetry =>
         {
             telemetry.SetDescription("Manages telemetry settings");
             telemetry.AddCommand<TelemetryStatusCommand>("status")

@@ -3,6 +3,7 @@
 
 using dgt.power.common;
 using dgt.power.Telemetry;
+using dgt.power.telemetry.Base;
 using Spectre.Console.Cli;
 
 namespace dgt.power.cli.tests;
@@ -33,6 +34,18 @@ public class TelemetryInterceptorTests
         var context = CreateCommandContext();
 
         interceptor.Intercept(context, settings);
+
+        await Assert.That(TelemetryState.SuppressForInvocation).IsTrue();
+        await Assert.That(initialized).IsFalse();
+    }
+
+    [Test]
+    public async Task Intercept_SuppressesTelemetryForDisableCommand()
+    {
+        var initialized = false;
+        var interceptor = new TelemetryInterceptor(() => initialized = true);
+
+        interceptor.Intercept(CreateCommandContext(), new TelemetryDisableSettings());
 
         await Assert.That(TelemetryState.SuppressForInvocation).IsTrue();
         await Assert.That(initialized).IsFalse();
