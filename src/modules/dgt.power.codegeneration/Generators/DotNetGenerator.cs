@@ -178,7 +178,10 @@ public class DotNetGenerator(IMetadataService metadataService, IAnsiConsole cons
             var context = DotNetLiquidRenderer.CreateContext();
             foreach (var (key, value) in builder.Build())
             {
-                context.SetValue(key, value);
+                if (value is not null)
+                {
+                    context.SetValue(key, value);
+                }
             }
 
             await file.WriteAsync(DotNetLiquidRenderer.Render("Entity.dotnet.liquid", context).AsMemory(), cancellationToken);

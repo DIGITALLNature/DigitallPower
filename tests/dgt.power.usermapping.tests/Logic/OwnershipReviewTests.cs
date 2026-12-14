@@ -24,7 +24,7 @@ public class OwnershipReviewTests
 
         var result = await new OwnershipReview(service).ReadAsync([user], ["account"]);
 
-        await Assert.That(executor.Pages).IsEquivalentTo([("account", 1, (string?)null), ("account", 2, "next")]);
+        await Assert.That(executor.Pages).IsEquivalentTo([("account", 1, null), ("account", 2, "next")]);
         await Assert.That(result.Observed[user.Id]).IsEquivalentTo(["account"]);
         await Assert.That(result.CheckedTables).IsEquivalentTo(["account"]);
         await Assert.That(result.IncompleteTables).IsEmpty();

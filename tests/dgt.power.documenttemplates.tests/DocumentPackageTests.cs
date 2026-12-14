@@ -92,47 +92,50 @@ public class DocumentPackageTests
     [Test]
     public async Task Validate_RejectsPackageWithTooManyEntries()
     {
-        using var stream = new MemoryStream();
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
+        await using var stream = new MemoryStream();
+        await using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
         {
             for (var index = 0; index < 4097; index++)
                 archive.CreateEntry($"part-{index}.bin");
         }
 
-        await Assert.That(() => DocumentPackage.Validate(stream.ToArray(), "word"))
+        var package = stream.ToArray();
+        await Assert.That(() => DocumentPackage.Validate(package, "word"))
             .Throws<InvalidDataException>();
     }
 
     [Test]
     public async Task Validate_RejectsPackageWithExcessiveExpandedSize()
     {
-        using var stream = new MemoryStream();
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
-        using (var content = archive.CreateEntry("large.bin").Open())
+        await using var stream = new MemoryStream();
+        await using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
+        await using (var content = await archive.CreateEntry("large.bin").OpenAsync())
         {
             var chunk = new byte[1024 * 1024];
             for (var index = 0; index < 128; index++)
-                await content.WriteAsync(chunk);
-            await content.WriteAsync(new byte[1]);
+                await content.WriteAsync(chunk.AsMemory());
+            await content.WriteAsync(new byte[1].AsMemory());
         }
 
-        await Assert.That(() => DocumentPackage.Validate(stream.ToArray(), "word"))
+        var package = stream.ToArray();
+        await Assert.That(() => DocumentPackage.Validate(package, "word"))
             .Throws<InvalidDataException>();
     }
 
     [Test]
     public async Task Validate_RejectsPackageWithOversizedExpandedXml()
     {
-        using var stream = new MemoryStream();
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
-        using (var xml = new StreamWriter(archive.CreateEntry("large.xml").Open()))
+        await using var stream = new MemoryStream();
+        await using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
+        await using (var xml = new StreamWriter(await archive.CreateEntry("large.xml").OpenAsync()))
         {
-            await xml.WriteAsync("<root>");
-            await xml.WriteAsync(new string(' ', 16 * 1024 * 1024 + 1));
-            await xml.WriteAsync("</root>");
+            await xml.WriteAsync("<root>".AsMemory());
+            await xml.WriteAsync(new string(' ', 16 * 1024 * 1024 + 1).AsMemory());
+            await xml.WriteAsync("</root>".AsMemory());
         }
 
-        await Assert.That(() => DocumentPackage.Validate(stream.ToArray(), "word"))
+        var package = stream.ToArray();
+        await Assert.That(() => DocumentPackage.Validate(package, "word"))
             .Throws<InvalidDataException>();
     }
 

@@ -10,11 +10,11 @@ namespace dgt.power.codegeneration.Templates.tsl.ViewModels;
 public class FormControlViewModel
 {
     public string AttributeName { get; init; }
-    public string ControlName { get; init; }
+    public string ControlName { get; }
 
     public string MockXrmControlType { get; init; }
 
-    public string DefinitelyTypedControlType { get; init; }
+    public string DefinitelyTypedControlType { get; }
 
     public bool IsVisible { get; init; }
     public bool IsDisabled { get; init; }

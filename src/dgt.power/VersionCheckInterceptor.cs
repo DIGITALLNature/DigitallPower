@@ -3,7 +3,6 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Net.Http;
 using dgt.power.common;
 using dgt.power.common.Storage;
 using NuGet.Common;

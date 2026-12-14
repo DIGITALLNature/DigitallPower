@@ -148,8 +148,11 @@ public static class DocumentPackage
             if (documentType == "word")
             {
                 using var package = WordprocessingDocument.Open(stream, false);
-                if (package.DocumentType != WordprocessingDocumentType.Document ||
-                    package.MainDocumentPart?.Document?.Body is null)
+                if (package is not
+                    {
+                        DocumentType: WordprocessingDocumentType.Document,
+                        MainDocumentPart.Document.Body: not null
+                    })
                     throw new InvalidDataException("Expected a DOCX document with a main document body.");
                 foreach (var part in package.MainDocumentPart.HeaderParts)
                     _ = part.Header ?? throw new InvalidDataException("Invalid Word header.");
