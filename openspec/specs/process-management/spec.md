@@ -160,6 +160,11 @@ After successful preflight, apply SHALL continue independent processes after a p
 - **THEN** apply attempts one reactivation
 - **AND** reports the assignment failure and whether the original state was restored
 
+#### Scenario: Cancellation interrupts an owner change
+- **WHEN** cancellation interrupts an owner change after the process was deactivated
+- **THEN** apply makes a bounded attempt to restore the original active state
+- **AND** reports whether cancellation recovery succeeded
+
 #### Scenario: One process fails after another succeeds
 - **WHEN** one process update fails while unrelated updates can proceed
 - **THEN** independent updates continue

@@ -92,6 +92,7 @@ public sealed class ProcessApplyEngine(
 
         var failed = new HashSet<Guid>();
         var activations = new List<ResolvedProcessPlan>();
+        var pendingRestorations = new Dictionary<Guid, ResolvedProcessPlan>();
         var completed = 0;
         try
         {
@@ -101,6 +102,11 @@ public sealed class ProcessApplyEngine(
                 var callerService = GetCallerService(service, callerServices, plan.CallerId);
                 if (plan.NeedsDeactivation)
                 {
+                    if (plan.NeedsActivation)
+                    {
+                        pendingRestorations[plan.Intent.ProcessId] = plan;
+                    }
+
                     try
                     {
                         await SetActiveAsync(callerService, plan.Intent.ProcessId, false, cancellationToken);
@@ -109,6 +115,7 @@ public sealed class ProcessApplyEngine(
                     }
                     catch (Exception exception) when (exception is not OperationCanceledException)
                     {
+                        pendingRestorations.Remove(plan.Intent.ProcessId);
                         failed.Add(plan.Intent.ProcessId);
                         console.MarkupLine($"[red]{plan.Intent.ProcessId:D}: deactivation failed: {exception.Message.EscapeMarkup()}[/]");
                         continue;
@@ -139,10 +146,12 @@ public sealed class ProcessApplyEngine(
                             {
                                 await SetActiveAsync(callerService, plan.Intent.ProcessId, true, cancellationToken);
                                 completed++;
+                                pendingRestorations.Remove(plan.Intent.ProcessId);
                                 console.MarkupLine($"[yellow]{plan.Intent.ProcessId:D}: original active state restored[/]");
                             }
                             catch (Exception restoreException) when (restoreException is not OperationCanceledException)
                             {
+                                pendingRestorations.Remove(plan.Intent.ProcessId);
                                 console.MarkupLine($"[red]{plan.Intent.ProcessId:D}: restoration failed; process may remain inactive: {restoreException.Message.EscapeMarkup()}[/]");
                             }
                         }
@@ -175,6 +184,7 @@ public sealed class ProcessApplyEngine(
                             cancellationToken);
                         completed++;
                         successes++;
+                        pendingRestorations.Remove(plan.Intent.ProcessId);
                         console.MarkupLine($"[green]{plan.Intent.ProcessId:D}: activated[/]");
                     }
                     catch (Exception exception) when (exception is not OperationCanceledException)
@@ -205,6 +215,23 @@ public sealed class ProcessApplyEngine(
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            foreach (var plan in pendingRestorations.Values)
+            {
+                var callerService = GetCallerService(service, callerServices, plan.CallerId);
+                using var recoveryTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                try
+                {
+                    await SetActiveAsync(callerService, plan.Intent.ProcessId, true, recoveryTimeout.Token);
+                    completed++;
+                    console.MarkupLine($"[yellow]{plan.Intent.ProcessId:D}: original active state restored after cancellation[/]");
+                }
+                catch (Exception restoreException) when (restoreException is not OutOfMemoryException and not StackOverflowException)
+                {
+                    console.MarkupLine(
+                        $"[red]{plan.Intent.ProcessId:D}: cancellation recovery failed; process may remain inactive: {restoreException.Message.EscapeMarkup()}[/]");
+                }
+            }
+
             console.MarkupLine($"[yellow]Cancelled after {completed} completed state or owner transitions.[/]");
             return false;
         }
