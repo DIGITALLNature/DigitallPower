@@ -23,7 +23,7 @@ After installation the command `dgtp` is available globally.
 ## Requirements
 
 - **.NET 10.0 runtime** (the SDK version is pinned via [`global.json`](../../global.json))
-- Network access to your Dataverse environment (`*.dynamics.com`) and to `api.nuget.org` (for the version check)
+- Network access to your Dataverse environment (`*.dynamics.com`). Update notices use `api.nuget.org` when available, but are optional.
 - An account with sufficient privileges on the target Dataverse environment
 
 ## Verify installation
