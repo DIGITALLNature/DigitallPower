@@ -16,7 +16,8 @@ internal sealed record StandaloneDeploymentChanges(
     RemoteAssembly? AssemblyToDelete,
     IReadOnlyList<CustomApiChange> CustomApis,
     StandaloneSolutionChanges? Solution,
-    IReadOnlyList<DataProviderChange> Providers)
+    IReadOnlyList<DataProviderChange> Providers,
+    IReadOnlyDictionary<Guid, RegistrationSnapshot> ExpectedRegistrationSnapshots)
 {
     internal int DestructiveCount => Registrations.DestructiveCount + CustomApis.Count(api => api.PreviousHandlerId is not null) +
         Providers.Sum(provider => provider.DestructiveCount) + (AssemblyToDelete is null ? 0 : 1);

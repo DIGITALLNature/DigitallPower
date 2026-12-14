@@ -62,6 +62,17 @@ internal sealed class PluginDeployment(IOrganizationServiceAsync2 service)
 
         var snapshot = await LoadSnapshotAsync(existing?.Id, cancellationToken);
         var oldSnapshot = await LoadSnapshotAsync(superseded?.Id, cancellationToken);
+        var expectedRegistrationSnapshots = new Dictionary<Guid, RegistrationSnapshot>();
+        if (existing is not null)
+        {
+            expectedRegistrationSnapshots.Add(existing.Id, snapshot);
+        }
+
+        if (superseded is not null)
+        {
+            expectedRegistrationSnapshots.Add(superseded.Id, oldSnapshot);
+        }
+
         var changes = RegistrationDiff.Compare(desired.PluginTypes, snapshot, oldSnapshot);
         var desiredTypeNames = desired.PluginTypes.Select(type => type.TypeName).ToHashSet(StringComparer.Ordinal);
         if (snapshot.Types.FirstOrDefault(type => !desiredTypeNames.Contains(type.TypeName)) is { } removedType)
@@ -91,7 +102,7 @@ internal sealed class PluginDeployment(IOrganizationServiceAsync2 service)
         }
         return new StandaloneDeploymentChanges(desired, existing?.Id,
             existing is not null && !string.Equals(desired.ContentHash, existing.ContentHash, StringComparison.OrdinalIgnoreCase),
-            changes, messages, assemblies, superseded, customApis, membership, providers.Changes);
+            changes, messages, assemblies, superseded, customApis, membership, providers.Changes, expectedRegistrationSnapshots);
     }
 
     private async Task ValidateRemovedTypesAsync(RegistrationChanges changes, IReadOnlyList<RegistrationSnapshot> snapshots, CancellationToken cancellationToken)
@@ -141,6 +152,9 @@ internal sealed class PluginDeployment(IOrganizationServiceAsync2 service)
         {
             throw new InvalidOperationException("Assembly state changed after preparation; prepare a fresh deployment before applying.");
         }
+
+        await EnsureRegistrationSnapshotsUnchangedAsync(changes.ExpectedRegistrationSnapshots, cancellationToken);
+
         var assemblyId = changes.ExistingAssemblyId ?? await _assemblies.CreateAsync(changes.Desired.Name, changes.Desired.Content, cancellationToken);
         if (changes.ExistingAssemblyId is null)
         {
@@ -362,11 +376,13 @@ internal sealed class PluginDeployment(IOrganizationServiceAsync2 service)
         var declaredNames = desired.Assemblies.Select(assembly => assembly.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var assemblies = new List<PackageAssemblyChanges>();
         var removedAssemblies = new List<RemovedPackageAssembly>();
+        var expectedRegistrationSnapshots = new Dictionary<Guid, RegistrationSnapshot>();
         var ownedTypes = new List<RemotePluginType>();
         var existingTypeIds = new Dictionary<PluginTypeReference, Guid>();
         foreach (var removed in remoteAssemblies.Where(assembly => !declaredNames.Contains(assembly.Name)))
         {
             var snapshot = await LoadSnapshotAsync(removed.Id, cancellationToken);
+            expectedRegistrationSnapshots.Add(removed.Id, snapshot);
             ownedTypes.AddRange(snapshot.Types);
             removedAssemblies.Add(new RemovedPackageAssembly(removed, RegistrationDiff.Compare([], snapshot)));
         }
@@ -374,6 +390,11 @@ internal sealed class PluginDeployment(IOrganizationServiceAsync2 service)
         {
             var remote = remoteAssemblies.SingleOrDefault(candidate => string.Equals(candidate.Name, assembly.Name, StringComparison.OrdinalIgnoreCase));
             var snapshot = await LoadSnapshotAsync(remote?.Id, cancellationToken);
+            if (remote is not null)
+            {
+                expectedRegistrationSnapshots.Add(remote.Id, snapshot);
+            }
+
             ownedTypes.AddRange(snapshot.Types);
             var registrations = RegistrationDiff.Compare(assembly.PluginTypes, snapshot);
             var messages = new Dictionary<PluginStepReference, ResolvedSdkMessage>();
@@ -402,7 +423,8 @@ internal sealed class PluginDeployment(IOrganizationServiceAsync2 service)
             existing is not null && !string.Equals(existing.PackageHash, desired.Package.PackageHash, StringComparison.OrdinalIgnoreCase),
             remoteAssemblies, assemblies, customApis, membership, providers.Changes)
         {
-            RemovedAssemblies = removedAssemblies
+            RemovedAssemblies = removedAssemblies,
+            ExpectedRegistrationSnapshots = expectedRegistrationSnapshots
         };
     }
 
@@ -426,6 +448,8 @@ internal sealed class PluginDeployment(IOrganizationServiceAsync2 service)
         {
             throw new InvalidOperationException("Package assembly state changed after preparation; prepare a fresh deployment before applying.");
         }
+
+        await EnsureRegistrationSnapshotsUnchangedAsync(changes.ExpectedRegistrationSnapshots, cancellationToken);
 
         var released = await ReleaseRemovedTypesAsync(changes, progress, cancellationToken);
         var packageId = current?.Id ?? await _packages.CreateAsync(changes.DataverseName, changes.Desired.Package.Version, changes.Desired.Package.Content, cancellationToken);
@@ -542,6 +566,21 @@ internal sealed class PluginDeployment(IOrganizationServiceAsync2 service)
         }
 
         return packageId;
+    }
+
+    private async Task EnsureRegistrationSnapshotsUnchangedAsync(
+        IReadOnlyDictionary<Guid, RegistrationSnapshot> expectedSnapshots,
+        CancellationToken cancellationToken)
+    {
+        foreach (var (assemblyId, expected) in expectedSnapshots.OrderBy(pair => pair.Key))
+        {
+            var current = await LoadSnapshotAsync(assemblyId, cancellationToken);
+            if (!expected.Matches(current))
+            {
+                throw new InvalidOperationException(
+                    $"Plugin registration state for assembly '{assemblyId:D}' changed after preparation; prepare a fresh deployment before applying.");
+            }
+        }
     }
 
     // Dataverse rejects a package upload that removes a plugin type with registered steps, so declared steps and

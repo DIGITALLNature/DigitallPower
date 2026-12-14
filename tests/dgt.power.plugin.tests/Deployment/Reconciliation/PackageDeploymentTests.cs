@@ -1036,6 +1036,33 @@ public class PackageDeploymentTests
     }
 
     [Test]
+    public async Task Apply_RegistrationChangedAfterPreparation_RejectsBeforeUpload()
+    {
+        var original = Package(Convert.ToBase64String(s_initialPackage),
+            Assembly("First", CreateLocalType("First.Plugin", Step("original"))));
+        var desired = original with
+        {
+            Assemblies = [Assembly("First", CreateLocalType("First.Plugin", Step("desired")))]
+        };
+        var store = CreateStore();
+        var service = new PackageUploadService(store, desired);
+        var packageId = service.SeedPackage("new_Contoso.Plugins", original, s_initialPackage);
+        service.MaterializeAssemblies(packageId, original);
+        var deployment = new PluginDeployment(service);
+        await deployment.ApplyPackageAsync(await deployment.PreparePackageAsync(original, "new"));
+        var changes = await deployment.PreparePackageAsync(desired, "new");
+        var uploadCount = service.UploadCount;
+        var stepId = All(store, SdkMessageProcessingStep.EntityLogicalName).Single().Id;
+        store.Update(new Entity(SdkMessageProcessingStep.EntityLogicalName, stepId) { ["name"] = "concurrent update" });
+
+        await Assert.That(async () => await deployment.ApplyPackageAsync(changes)).ThrowsExactly<InvalidOperationException>();
+
+        await Assert.That(service.UploadCount).IsEqualTo(uploadCount);
+        await Assert.That(store.Retrieve(SdkMessageProcessingStep.EntityLogicalName, stepId, new ColumnSet("name"))
+            .GetAttributeValue<string>("name")).IsEqualTo("concurrent update");
+    }
+
+    [Test]
     public async Task Apply_LastAssemblyMissingTypes_RejectsBeforeWritingFirstAssemblyRegistrations()
     {
         var first = Assembly("First", CreateLocalType("First.Plugin", Step("first")));
