@@ -19,9 +19,9 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Version>3.0.0-beta.28</Version>
-    <InformationalVersion>3.0.0-beta.28</InformationalVersion>
-    <RepositoryCommit>17105bc9dc6dd4c65b62bbf81f4bf784e876f7f5</RepositoryCommit>
+    <Version>3.0.0-beta.29</Version>
+    <InformationalVersion>3.0.0-beta.29</InformationalVersion>
+    <RepositoryCommit>944a1a6d37105784f86d927f5c82f01050cf466e</RepositoryCommit>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 

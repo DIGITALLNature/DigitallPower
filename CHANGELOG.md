@@ -1,3 +1,9 @@
+# [3.0.0-beta.29](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.28...v3.0.0-beta.29) (2026-12-14)
+
+### Bug Fixes
+
+* address audit findings and lock dependencies ([#253](https://github.com/DIGITALLNature/DigitallPower/issues/253)) ([944a1a6](https://github.com/DIGITALLNature/DigitallPower/commit/944a1a6d37105784f86d927f5c82f01050cf466e))
+
 # [3.0.0-beta.28](https://github.com/DIGITALLNature/DigitallPower/compare/v3.0.0-beta.27...v3.0.0-beta.28) (2026-12-02)
 
 ### Bug Fixes
