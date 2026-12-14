@@ -107,6 +107,8 @@ Dataverse rejects `DoNotIncludeSubcomponents` on anything but tables, so a model
 | `strip` | Apps and their app-bound components are copied, then every subcomponent Dataverse added on its own (not part of the plan, not already in the target) is removed again and listed in the output. Verify the app afterwards (e.g. `ValidateApp`) - removing a table or view the app references leaves it with missing dependencies |
 | `allow` | Apps and their app-bound components are copied and Dataverse adds whatever it considers part of the app |
 
+After stripping, a final membership check detects late unplanned components that remain in the target. If any are found, the command reports them and exits with failure; field-protection updates do not run, and completed copies or removals are not rolled back. Review and remove the listed components before retrying: components already present at the start of a retry are not treated as new cleanup candidates. Dataverse may add components after the final check, so inspect the solution before deployment.
+
 By default (best-practice mode, no `--raw`), the command avoids two common causes of solution bloat:
 
 - **Managed tables are never copied completely.** An unmanaged (first-party) table is always added with `RootComponentBehavior = IncludeSubcomponents` (complete); a managed (e.g. ISV-owned) table is added as a skeleton (`DoNotIncludeSubcomponents`) - only its own delta, not the whole table.

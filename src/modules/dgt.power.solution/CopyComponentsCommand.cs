@@ -81,7 +81,10 @@ public class CopyComponentsCommand(
         var completed = false;
         try
         {
-            await ExecuteAsync(orgService, target, decisions, settings.Apps == AppHandling.Strip, progress, cancellationToken);
+            if (!await ExecuteAsync(orgService, target, decisions, settings.Apps == AppHandling.Strip, progress, cancellationToken))
+            {
+                return false;
+            }
             progress.CopyCompleted = true;
             if (protection is not null)
             {
@@ -101,7 +104,7 @@ public class CopyComponentsCommand(
         return true;
     }
 
-    private async Task ExecuteAsync(
+    private async Task<bool> ExecuteAsync(
         IOrganizationServiceAsync2 orgService,
         Solution target,
         IReadOnlyList<ComponentCopyDecision> decisions,
@@ -224,7 +227,7 @@ public class CopyComponentsCommand(
             }
         });
 
-        await ReportLateAdditionsAsync(orgService, target.Id, membershipBeforeAppPhase, plannedKeys, definitionsByType, stripReports, cancellationToken);
+        var cleanupComplete = await ReportLateAdditionsAsync(orgService, target.Id, membershipBeforeAppPhase, plannedKeys, definitionsByType, stripReports, cancellationToken);
 
         Console.MarkupLine($"Added [green]{orderedDecisions.Count}[/] component(s) to solution [green]{targetUniqueName}[/]");
 
@@ -241,6 +244,8 @@ public class CopyComponentsCommand(
                 Console.MarkupLine($"  [grey]{Markup.Escape(TypeNameOf(definitionsByType, key.ComponentType))}: {key.ObjectId}[/]");
             }
         }
+
+        return cleanupComplete;
     }
 
     private static string TypeNameOf(IReadOnlyDictionary<int, SolutionComponentDefinitionInfo> definitionsByType, int componentType) =>
@@ -250,7 +255,7 @@ public class CopyComponentsCommand(
         decision.IsAppBound || decision.ComponentType == CopyComponentsContext.AppModuleComponentType;
 
     // Diagnostic for --apps strip: rows that show up only after the app-phase snapshot diff ran (e.g. asynchronous expansion by Dataverse).
-    private static async Task ReportLateAdditionsAsync(
+    private static async Task<bool> ReportLateAdditionsAsync(
         IOrganizationServiceAsync2 orgService,
         Guid solutionId,
         HashSet<(int ComponentType, Guid ObjectId)>? membershipBeforeAppPhase,
@@ -261,7 +266,7 @@ public class CopyComponentsCommand(
     {
         if (membershipBeforeAppPhase == null)
         {
-            return;
+            return true;
         }
 
         var finalMembership = await SolutionComponentMembership.RetrieveKeysAsync(orgService, solutionId, cancellationToken);
@@ -273,6 +278,8 @@ public class CopyComponentsCommand(
             var sample = string.Join(", ", late.Take(20).Select(key => $"{TypeNameOf(definitionsByType, key.ComponentType)}/{key.ObjectId}"));
             stripReports.Add($"[yellow]{late.Count} unplanned component(s) are still in the target after stripping: {sample}[/]");
         }
+
+        return late.Count == 0;
     }
 
     private static List<ComponentCopyDecision> ApplyAppHandling(IReadOnlyList<ComponentCopyDecision> decisions, AppHandling appHandling) =>

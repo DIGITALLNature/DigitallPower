@@ -118,6 +118,7 @@ public class CopyComponentsProtectionTests
         private readonly Guid _automaticAttributeId = Guid.NewGuid();
         private readonly CancellationTokenSource _cancellation = new();
         private int _membershipReads;
+        private bool _automaticAttributeRemoved;
         public Guid FieldId { get; } = Guid.NewGuid();
         public List<OrganizationRequest> Requests { get; } = [];
         public TestConsole Console { get; } = new();
@@ -165,7 +166,7 @@ public class CopyComponentsProtectionTests
                     return new EntityCollection(rows);
                 }
                 _membershipReads++;
-                return new EntityCollection(_membershipReads == 1
+                return new EntityCollection(_membershipReads == 1 || _automaticAttributeRemoved
                     ? []
                     : new List<Entity> { Component(2, _automaticAttributeId) });
             }
@@ -186,6 +187,7 @@ public class CopyComponentsProtectionTests
                     return new AddSolutionComponentResponse();
                 case RemoveSolutionComponentRequest:
                     if (FailurePhase == "cleanup") throw Fault("cleanup denied");
+                    _automaticAttributeRemoved = true;
                     return new RemoveSolutionComponentResponse();
                 case UpdateAttributeRequest:
                     return new UpdateAttributeResponse();
